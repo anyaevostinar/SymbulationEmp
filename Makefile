@@ -56,7 +56,7 @@ sgp-mode:	source/native/symbulation_sgp.cc
 	$(CXX_nat) $(CFLAGS_nat) source/native/symbulation_sgp.cc -o symbulation_sgp
 
 antibiotic-mode:	source/native/symbulation_antibiotic.cc
-	$(CXX_nat) $(CFLAGS_nat) source/native/symbulation_antibiotic.cc -o symbulation_antibiotic
+	$(CXX_nat) $(CFLAGS_nat) -fsanitize=address -g source/native/symbulation_antibiotic.cc -o symbulation_antibiotic
 
 symbulation.js: source/web/symbulation-web.cc
 	$(CXX_web) $(CFLAGS_web) source/web/symbulation-web.cc -o web/symbulation.js
@@ -89,6 +89,10 @@ pgg-debug: debug-pgg
 debug-sgp: CFLAGS_nat := $(CFLAGS_nat_debug)
 debug-sgp: sgp-mode
 sgp-debug: debug-sgp
+
+debug-antibiotic: CFLAGS_nat := $(CFLAGS_nat_debug)
+debug-antibiotic: antibiotic-mode
+antibiotic-debug: debug-antibiotic
 
 debug-web:	CFLAGS_web := $(CFLAGS_web_debug)
 debug-web:	symbulation.js
