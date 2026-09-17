@@ -30,4 +30,42 @@ ggplot(data = initial_data, aes(x = update, y = sym_nand_count, group = Treatmen
 ggplot(data = initial_data, aes(x = update, y = sym_nand_count, group = Treatment, color = Treatment, fill = Treatment)) + stat_summary(fun.data = "mean_cl_boot", geom = "ribbon", alpha = 0.2, color = NA) + stat_summary(fun.data = "mean_cl_boot", geom = "line") + scale_color_manual(values = viridis(2)) + scale_fill_manual(values = viridis(2)) + labs(x = "Evolutionary time (in updates)", y = "Mean Antiobitic Resistance in Plasmids") + theme_bw() + theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank()) + guides(fill = "none") + facet_wrap(~rep)
 
 # R0 over time
-ggplot(data = r0_data, aes(x = update, y = r0)) + stat_summary(fun.data = "mean_cl_boot", geom = "ribbon", alpha = 0.2, color = NA) + stat_summary(fun.data = "mean_cl_boot", geom = "line") + scale_color_manual(values = viridis(1)) + scale_fill_manual(values = viridis(1)) + labs(x = "Evolutionary time (in updates)", y = "Mean R0 Within") + theme_bw() + theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank()) + guides(fill = "none")
+ggplot(data = r0_data, aes(x = update, y = r0)) + stat_summary(fun.data = "mean_cl_boot", geom = "ribbon", alpha = 0.2, color = NA) + stat_summary(fun.data = "mean_cl_boot", geom = "line") + scale_color_manual(values = viridis(1)) + scale_fill_manual(values = viridis(1)) + labs(x = "Time in updates", y = expression(Mean ~ R[0]-within)) + theme_bw() + theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank()) + guides(fill = "none")
+
+## phylogeny?
+if (!requireNamespace("BiocManager", quietly = TRUE))
+  install.packages("BiocManager")
+
+BiocManager::install("ggtree")
+
+library(ggtree)
+library(ggnewscale)
+library(dplyr)
+library(ggplot2)
+library(viridis)
+library(tidyverse)
+library(scico)
+library(phytools)
+library(TreeDist)
+library(Quartet)
+
+# read trees
+post <- ""
+host_tree <- read.tree("host_tree.nwk")
+host_meta <- read_csv("host_meta.csv",col_names =T)
+sym_tree <- read.tree("sym_tree.nwk")
+sym_meta <- read_csv("sym_meta.csv",col_names =T)
+
+
+# plot
+## pheno trees
+
+
+p1 <- ggtree(host_tree,aes(color=mean_int_val)) %<+% host_meta +
+  scale_color_gradientn(colours = scico(30, palette = 'berlin'), name="Taxon", limits=c(-1,1))
+p1 + theme_tree2() + ggtitle("Host tree")
+
+p2 <- ggtree(sym_tree,aes(color=mean_int_val)) %<+% sym_meta +
+  scale_color_gradientn(colours = scico(30, palette = 'berlin'), name="Taxon", limits=c(-1,1))
+p2 + theme_tree2() + ggtitle("Symbiont tree")
+
