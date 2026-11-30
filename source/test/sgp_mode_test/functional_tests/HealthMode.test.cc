@@ -638,6 +638,140 @@ TEST_CASE("Matching mutualists do not donate cycles to health hosts when HEALTH_
   }
 }
 
+TEST_CASE("Symbionts steal and donate an appopriate number of cycles based on their interaction value","[elias][sgp][sgp-functional]"){
+  using world_t = sgpmode::SGPWorld;
+  using cpu_state_t = sgpmode::CPUState<world_t>;
+  using hw_spec_t = sgpmode::SGPHardwareSpec<sgpmode::Library, cpu_state_t, world_t>;
+  using sgp_host_t = sgpmode::SGPHost<hw_spec_t>;
+  using sgp_sym_t = sgpmode::SGPSymbiont<hw_spec_t>;
+  GIVEN("A health host infected by a matching symbiont") {
+    
+    sgpmode::SymConfigSGP config;
+    ConfigureHealthTestConfig(config);
+    config.HEALTH_TYPE("interaction-value");
+    config.HEALTH_INTERACTION_CHANCE(1);
+    size_t cycles_per_update = 4;
+
+    emp::Random random(config.SEED());
+
+    world_t world(random, &config);
+    world.Setup();
+
+    emp::Ptr<sgp_host_t> host = emp::NewPtr<sgp_host_t>(&random, &world, &config, world.GetProgramBuilder().CreateNotProgram(100));
+    emp::Ptr<sgp_sym_t> symbiont = emp::NewPtr<sgp_sym_t> (&random, &world, &config, world.GetProgramBuilder().CreateNotProgram(100));
+
+    world.AddOrgAt(host, 0);
+    host->AddSymbiont(symbiont);
+
+    host->GetHardware().GetCPUState().MarkTaskPerformed(0);
+    symbiont->GetHardware().GetCPUState().MarkTaskPerformed(0);
+
+    
+    WHEN("The Symbiont's Interaction value is -1"){
+      symbiont->SetIntVal(-1);
+      WHEN("25 Updates Occur") {
+        int repeats = 25;
+        for (int i = 0; i < repeats; i++) {
+          host->GetHardware().GetCPUState().SetLocation(0);
+          host->GetHardware().GetCPUState().GainCPUCycles(cycles_per_update);
+          host->Process(0);
+        }
+        
+        
+        double expected_host_cycles = cycles_per_update * repeats;
+        double transfer_amount = (-1 * symbiont->GetIntVal()) * config.PARASITE_CYCLE_LOSS_PROP() * expected_host_cycles;
+        expected_host_cycles -= transfer_amount;
+        double expected_parasite_cycles = config.PARASITE_BASE_CYCLE_PROP() * cycles_per_update * repeats + transfer_amount;
+
+        THEN("The host loses half of its cycles") {
+          REQUIRE(host->GetHardware().GetCPUState().GetCPUCyclesSinceRepro() == expected_host_cycles);
+        }
+
+        THEN("The matching symbiont gains half the host's cycles") {
+          REQUIRE(symbiont->GetHardware().GetCPUState().GetCPUCyclesSinceRepro() == expected_parasite_cycles);
+        }
+      }
+    }
+
+    WHEN("The Symbiont's Interaction value is -0.5"){
+      symbiont->SetIntVal(-0.5);
+      WHEN("25 Updates Occur") {
+        int repeats = 25;
+        for (int i = 0; i < repeats; i++) {
+          host->GetHardware().GetCPUState().SetLocation(0);
+          host->GetHardware().GetCPUState().GainCPUCycles(cycles_per_update);
+          host->Process(0);
+        }
+        
+        
+        double expected_host_cycles = cycles_per_update * repeats;
+        double transfer_amount = (-1 * symbiont->GetIntVal()) * config.PARASITE_CYCLE_LOSS_PROP() * expected_host_cycles;
+        expected_host_cycles -= transfer_amount;
+        double expected_parasite_cycles = config.PARASITE_BASE_CYCLE_PROP()  * cycles_per_update * repeats + transfer_amount;
+
+        THEN("The host loses a quarter of its cycles") {
+          REQUIRE(host->GetHardware().GetCPUState().GetCPUCyclesSinceRepro() == expected_host_cycles);
+        }
+
+        THEN("The matching symbiont gains a quarter of the host's cycles") {
+          REQUIRE(symbiont->GetHardware().GetCPUState().GetCPUCyclesSinceRepro() == expected_parasite_cycles);
+        }
+      }
+    }
+
+    WHEN("The Symbiont's Interaction value is 0"){
+      symbiont->SetIntVal(0);
+      WHEN("25 Updates Occur") {
+        int repeats = 25;
+        for (int i = 0; i < repeats; i++) {
+          host->GetHardware().GetCPUState().SetLocation(0);
+          host->GetHardware().GetCPUState().GainCPUCycles(cycles_per_update);
+          host->Process(0);
+        }
+        
+        
+        double expected_host_cycles = cycles_per_update * repeats;
+
+        double expected_parasite_cycles = cycles_per_update * repeats;
+
+        THEN("The host does not lose or gain any cycles") {
+          REQUIRE(host->GetHardware().GetCPUState().GetCPUCyclesSinceRepro() == expected_host_cycles);
+        }
+
+        THEN("The matching symbiont does not lose or gain ay cycles") {
+          REQUIRE(symbiont->GetHardware().GetCPUState().GetCPUCyclesSinceRepro() == expected_parasite_cycles);
+        }
+      }
+    }
+
+     WHEN("The Symbiont's Interaction value is 0.5"){
+      symbiont->SetIntVal(0.5);
+      WHEN("25 Updates Occur") {
+        int repeats = 25;
+        for (int i = 0; i < repeats; i++) {
+          host->GetHardware().GetCPUState().SetLocation(0);
+          host->GetHardware().GetCPUState().GainCPUCycles(cycles_per_update);
+          host->Process(0);
+        }
+        
+        
+        double expected_host_cycles = cycles_per_update * repeats;
+        double transfer_amount = (-1 * symbiont->GetIntVal()) * config.PARASITE_CYCLE_LOSS_PROP() * expected_host_cycles;
+        expected_host_cycles -= transfer_amount;
+        double expected_parasite_cycles = cycles_per_update * repeats + transfer_amount;
+
+        THEN("The host gains a quarter of the symbiont's cycles") {
+          REQUIRE(host->GetHardware().GetCPUState().GetCPUCyclesSinceRepro() == expected_host_cycles);
+        }
+
+        THEN("The matching symbiont loses a quarter of its cycles") {
+          REQUIRE(symbiont->GetHardware().GetCPUState().GetCPUCyclesSinceRepro() == expected_parasite_cycles);
+        }
+      }
+    }
+  }
+}
+
 TEST_CASE("Health hosts evolve", "[sgp][sgp-functional][health-mode-evolution]") {
   using world_t = sgpmode::SGPWorld;
   sgpmode::SymConfigSGP config;
