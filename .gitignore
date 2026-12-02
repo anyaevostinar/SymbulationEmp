@@ -1,6 +1,7 @@
 Data/
 _test/
 
+.Rhistory
 .DS_Store
 StatsConfig.cfg
 SymSettings.cfg
