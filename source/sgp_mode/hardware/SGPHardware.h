@@ -73,7 +73,7 @@ protected:
         const auto entry{table.MatchRegulated(inst.tag)};
         state_jump_table[idx] = (entry.size() > 0) ?
           table.GetVal(entry.front()) :
-          idx + 1;
+          idx; // sgpl will advance program counter
       }
       ++idx;
     }
