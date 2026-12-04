@@ -101,7 +101,8 @@ TEST_CASE("Stress event", "[sgp]") {
   WHEN("Stress symbionts are interaction based") {
     config.STRESS_TYPE("interaction-value");
     config.PARASITE_DEATH_CHANCE(1);
-    config.BASE_DEATH_CHANCE(0);
+    config.MUTUALIST_DEATH_CHANCE(0);
+    config.BASE_DEATH_CHANCE(0.5);
     WHEN("Symbionts have an interaction value of -1"){
       config.START_MOI(1);
       double int_val = -1;
@@ -117,8 +118,8 @@ TEST_CASE("Stress event", "[sgp]") {
       // Next update should trigger stress event
       world.Update();
       THEN("Hosts die according to interaction value") {
-        REQUIRE(world.GetNumOrgs() < (world_size * (1 - (config.PARASITE_DEATH_CHANCE() * (-1 * int_val)))) + 15);
-        REQUIRE(world.GetNumOrgs() > (world_size * (1 - (config.PARASITE_DEATH_CHANCE() * (-1 * int_val)))) - 15);
+        REQUIRE(world.GetNumOrgs() < (world_size * (1 - config.PARASITE_DEATH_CHANCE())) + 15);
+        REQUIRE(world.GetNumOrgs() > (world_size * (1 - config.PARASITE_DEATH_CHANCE())) - 15);
       }
     }
 
@@ -137,13 +138,14 @@ TEST_CASE("Stress event", "[sgp]") {
       // Next update should trigger stress event
       world.Update();
       THEN("Hosts die according to interaction value") {
-        REQUIRE(world.GetNumOrgs() < (world_size * (1 - (config.PARASITE_DEATH_CHANCE() * (-1 * int_val)))) + 15);
-        REQUIRE(world.GetNumOrgs() > (world_size * (1 - (config.PARASITE_DEATH_CHANCE() * (-1 * int_val)))) - 15);
+        REQUIRE(world.GetNumOrgs() < (world_size * (1 - (config.PARASITE_DEATH_CHANCE() * (-1 * int_val) + (config.BASE_DEATH_CHANCE() * (1 - -1* int_val))))) + 15);
+        REQUIRE(world.GetNumOrgs() > (world_size * (1 - (config.PARASITE_DEATH_CHANCE() * (-1 * int_val) + (config.BASE_DEATH_CHANCE() * (1 - -1* int_val))))) - 15);
       }
     }
 
     WHEN("Symbionts have an interaction value of 0"){
       config.START_MOI(1);
+      config.PARASITE_NUM_OFFSPRING_ON_STRESS_INTERACTION(0);
       double int_val = 0;
       config.SYM_INT(int_val);
       world_t world(random, &config);
@@ -157,16 +159,15 @@ TEST_CASE("Stress event", "[sgp]") {
       // Next update should trigger stress event
       world.Update();
       THEN("Hosts die according to default probability") {
-        REQUIRE(world.GetNumOrgs() < (world_size * (1 - (config.PARASITE_DEATH_CHANCE() * (-1 * int_val)))) + 15);
-        REQUIRE(world.GetNumOrgs() > (world_size * (1 - (config.PARASITE_DEATH_CHANCE() * (-1 * int_val)))) - 15);
+        REQUIRE(world.GetNumOrgs() < (world_size * (1 - (config.PARASITE_DEATH_CHANCE() * (-1 * int_val) + (config.BASE_DEATH_CHANCE() * (1 - -1* int_val))))) + 15);
+        REQUIRE(world.GetNumOrgs() > (world_size * (1 - (config.PARASITE_DEATH_CHANCE() * (-1 * int_val) + (config.BASE_DEATH_CHANCE() * (1 - -1* int_val))))) - 15);
       }
+      
     }
 
     WHEN("Symbionts have an interaction value of 0.5"){
       config.START_MOI(1);
-
-      config.BASE_DEATH_CHANCE(1);
-      config.MUTUALIST_DEATH_CHANCE(0);
+      
       double int_val = 0.5;
       config.SYM_INT(int_val);
       world_t world(random, &config);
@@ -180,16 +181,14 @@ TEST_CASE("Stress event", "[sgp]") {
       // Next update should trigger stress event
       world.Update();
       THEN("Hosts die according to interaction value") {
-        REQUIRE(world.GetNumOrgs() < (world_size * (1 - (config.BASE_DEATH_CHANCE() * (1 - int_val)))) + 15);
-        REQUIRE(world.GetNumOrgs() > (world_size * (1 - (config.BASE_DEATH_CHANCE() * (1 - int_val)))) - 15);
+        REQUIRE(world.GetNumOrgs() < (world_size * (1 - (config.MUTUALIST_DEATH_CHANCE() * (int_val) + (config.BASE_DEATH_CHANCE() * (1 - int_val))))) + 15);
+        REQUIRE(world.GetNumOrgs() > (world_size * (1 - (config.MUTUALIST_DEATH_CHANCE() * (int_val) + (config.BASE_DEATH_CHANCE() * (1 - int_val))))) - 15);
       }
     }
 
     WHEN("Symbionts have an interaction value of 1"){
       config.START_MOI(1);
 
-      config.BASE_DEATH_CHANCE(1);
-      config.MUTUALIST_DEATH_CHANCE(0);
       double int_val = 1;
       config.SYM_INT(int_val);
       world_t world(random, &config);
@@ -203,8 +202,8 @@ TEST_CASE("Stress event", "[sgp]") {
       // Next update should trigger stress event
       world.Update();
       THEN("Hosts die according to interaction value") {
-        REQUIRE(world.GetNumOrgs() < (world_size * (1 - (config.BASE_DEATH_CHANCE() * (1 - int_val)))) + 15);
-        REQUIRE(world.GetNumOrgs() > (world_size * (1 - (config.BASE_DEATH_CHANCE() * (1 - int_val)))) - 15);
+        REQUIRE(world.GetNumOrgs() < (world_size * (1 - (config.MUTUALIST_DEATH_CHANCE() * (int_val) + (config.BASE_DEATH_CHANCE() * (1 - int_val))))) + 15);
+        REQUIRE(world.GetNumOrgs() > (world_size * (1 - (config.MUTUALIST_DEATH_CHANCE() * (int_val) + (config.BASE_DEATH_CHANCE() * (1 - int_val))))) - 15);
       }
     }
   }
