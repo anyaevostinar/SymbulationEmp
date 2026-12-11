@@ -784,7 +784,7 @@ public:
       if (MeetsVTRequirements()) {
         sym_baby = Reproduce();
         if (!SuccessfulVT(host_baby, sym_baby)) {
-          sym_baby.Delete();
+          my_world->SendToGraveyard(sym_baby);
           return std::nullopt;
         }
         points = points - my_config->SYM_VERT_TRANS_RES();

@@ -815,6 +815,8 @@ public:
     pos = fun_find_birth_pos(new_org, parent_pos);
     if (pos.IsValid() && (pos.GetIndex() != parent_pos)) {
       //Add to the specified position, overwriting what may exist there
+      //  AddOrgAt will remove and delete the organism if there is one at this location
+      //  do we want to preserve it in our graveyard?
       AddOrgAt(new_org, pos, parent_pos);
       if (my_config->PHYLOGENY() && my_config->TRACK_PHYLOGENY_INTERACTIONS()) {
         datastruct::TaxonDataBase& my_data = new_org->GetTaxon()->GetData();
@@ -829,7 +831,7 @@ public:
         }
       }
     } else {
-      new_org.Delete();
+      SendToGraveyard(new_org);
     } // Otherwise delete the organism.
     emp::DataMonitor<size_t>& data_node_host_repro_count = GetHostReproCountDataNode();
     data_node_host_repro_count.AddDatum(1);
@@ -977,7 +979,7 @@ public:
           }
         }
       } else {
-        new_sym.Delete();
+        SendToGraveyard(new_sym);
       }
     } else {
       new_loc = GetRandomCellID();
@@ -985,7 +987,7 @@ public:
       if (new_loc < sym_pop.size()) {
         AddOrgAt(new_sym, emp::WorldPosition(0, new_loc));
       } else {
-        new_sym.Delete();
+        SendToGraveyard(new_sym);
       }
     }
   }
@@ -1070,7 +1072,7 @@ public:
       AddOrgAt(sym, new_pos, parent_pos);
       return new_pos;
     } else {
-      sym.Delete();
+      SendToGraveyard(sym);
       return emp::WorldPosition(); //lack of parameters results in invalid position
     }
   }
@@ -1131,7 +1133,7 @@ public:
           else if (!tag_failed && size_failed) {
             GetHorizontalTransmissionSizeFailCount().AddDatum(sym_parent->GetIntVal());
           }
-          sym_offspring.Delete();
+          SendToGraveyard(sym_offspring);
           return emp::WorldPosition();
         }
 
@@ -1152,10 +1154,11 @@ public:
           }
           return emp::WorldPosition(new_index, new_host_pos);
         } else { //sym got killed trying to infect
+          SendToGraveyard(sym_offspring);
           return emp::WorldPosition();
         }
       } else { // no living neighbors
-        sym_offspring.Delete();
+        SendToGraveyard(sym_offspring);
         return emp::WorldPosition();
       }
     } else {
@@ -1176,7 +1179,7 @@ public:
     if (IsOccupied(i) && sym_pop[i]->WantsToInfect()) {
       emp::Ptr<Organism> sym = ExtractSym(i);
       if (sym->InfectionFails()) { // if the sym tries to infect and fails it dies
-        sym.Delete();
+        SendToGraveyard(sym);
       } else {
         pop[i]->AddSymbiont(sym);
       }
@@ -1229,7 +1232,7 @@ public:
    */
   void DoSymDeath(size_t i) {
     if (sym_pop[i]) {
-      sym_pop[i].Delete();
+      SendToGraveyard(sym_pop[i]);
       sym_pop[i] = nullptr;
       num_orgs--;
     }

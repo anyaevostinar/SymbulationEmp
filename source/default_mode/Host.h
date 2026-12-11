@@ -691,7 +691,7 @@ public:
        _in->SetLocation(emp::WorldPosition(syms.size(), location.GetIndex()));
       return syms.size();
     } else {
-      _in.Delete();
+      my_world->SendToGraveyard(_in);
       return 0;
     }
   }
@@ -976,7 +976,7 @@ public:
           //if the symbiont dies during their process, remove from syms list
           //UNLESS they died by getting ousted
           syms.erase(syms.begin() + j);
-          cur_sym.Delete();
+          my_world->SendToGraveyard(cur_sym);
         }
       } //for each sym in syms
     } //if org has syms
