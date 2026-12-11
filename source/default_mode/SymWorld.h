@@ -19,13 +19,7 @@
 #include <math.h>
 #include <unordered_map>
 
-namespace taxon_t {
-  using info_t = double;
 
-  using base_taxon_t = emp::Taxon<info_t, datastruct::TaxonDataBase>;
-  using host_taxon_t = emp::Taxon<info_t, datastruct::HostTaxonData>;
-  using sym_taxon_t = emp::Taxon<info_t, datastruct::SymbiontTaxonData>;
-}
 
 class SymWorld : public emp::World<Organism> {
 public:
@@ -35,8 +29,6 @@ public:
   using tag_t = emp::BitSet<TAG_LENGTH>;
   using tag_metric_t = emp::BaseMetric<tag_t, tag_t>;
   using pop_t = typename emp::World<Organism>::pop_t;
-  using host_systematics_t = emp::Systematics<Organism, taxon_t::info_t, datastruct::HostTaxonData>;
-  using sym_systematics_t = emp::Systematics<Organism, taxon_t::info_t, datastruct::SymbiontTaxonData>;
 
   enum class SPATIAL_STRUCT_MODE { WELL_MIXED, GRID, LOAD };
   static const std::unordered_map<std::string, SPATIAL_STRUCT_MODE> spatial_struct_mode_cfg_mapping;
@@ -147,47 +139,9 @@ protected:
   SPATIAL_STRUCT_MODE spatial_struct_mode;
 
   /**
-   * Purpose: Manages spatial data file, which outputs by-location data;
-   *          that is, each row in the file provides info about one location
-   *          for a given update.
+   * Purpose: Manages all data nodes/files (for both hosts and symbionts!)
    */
-  SpatialDataManager<SymWorld> spatial_data_manager;
-
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_hostintval; // New() reallocates this pointer
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_symintval;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_freesymintval;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_hostedsymintval;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_syminfectchance;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_freesyminfectchance;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_hostedsyminfectchance;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_tag_dist;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_within_host_variance; // for alpha diversity
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_within_host_mean; // for beta diversity
-  emp::Ptr<emp::DataMonitor<size_t>> data_node_host_lineage_length;
-  emp::Ptr<emp::DataMonitor<size_t>> data_node_sym_lineage_length;
-  emp::Ptr<emp::DataMonitor<double>> data_node_host_towards_partner_rate;
-  emp::Ptr<emp::DataMonitor<double>> data_node_host_from_partner_rate;
-  emp::Ptr<emp::DataMonitor<double>> data_node_sym_towards_partner_rate;
-  emp::Ptr<emp::DataMonitor<double>> data_node_sym_from_partner_rate;
-  emp::Ptr<emp::DataMonitor<double>> data_node_host_permissiveness;
-  emp::Ptr<emp::DataMonitor<int>> data_node_host_tag_richness;
-  emp::Ptr<emp::DataMonitor<double>> data_node_host_tag_shannon;
-  emp::Ptr<emp::DataMonitor<int>> data_node_symbiont_tag_richness;
-  emp::Ptr<emp::DataMonitor<double>> data_node_symbiont_tag_shannon;
-  emp::Ptr<emp::DataMonitor<int>> data_node_hostcount;
-  emp::Ptr<emp::DataMonitor<int>> data_node_symcount;
-  emp::Ptr<emp::DataMonitor<int>> data_node_freesymcount;
-  emp::Ptr<emp::DataMonitor<int>> data_node_hostedsymcount;
-  emp::Ptr<emp::DataMonitor<int>> data_node_uninf_hosts;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_attempts_horiztrans;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_tagfail_horiztrans;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_sizefail_horiztrans;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_successes_horiztrans;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_attempts_verttrans;
-  emp::Ptr<emp::DataMonitor<double, emp::data::Histogram>> data_node_successes_verttrans;
-
-  emp::Ptr<emp::DataMonitor<size_t>> data_node_host_repro_count;
-  emp::Ptr<emp::DataMonitor<size_t>> data_node_sym_repro_count;
+  SymDataManager<emp::World> sym_data_manager;
 
   // the taxon IDs of the first mutualistic pair (where BOTH sym and host are mutualistic)
   uint64_t first_mut_sym = 0;
@@ -989,64 +943,6 @@ public:
       }
     }
   }
-
-
-  //Definitions of data node functions, expanded in DataNodes.h
-  virtual void CreateDataFiles();
-  void MapPhylogenyInteractions();
-  void WritePhylogenyFile(const std::string& filename);
-  void WriteOrgDumpFile(const std::string& filename);
-  void WriteTagMatrixFile(const std::string& filename);
-  void WriteDominantPhylogenyFiles(const std::string& filename);
-  emp::Ptr<emp::Taxon<taxon_t::info_t>> GetDominantSymTaxon();
-  emp::Ptr<emp::Taxon<taxon_t::info_t>> GetDominantHostTaxon();
-  emp::vector<emp::Ptr<emp::Taxon<taxon_t::info_t>>> GetDominantFreeHostedSymTaxon();
-  emp::DataFile& SetupSymIntValFile(const std::string& filename);
-  emp::DataFile& SetupHostIntValFile(const std::string& filename);
-  emp::DataFile& SetupFreeLivingSymFile(const std::string& filename);
-  emp::DataFile& SetupReproHistFile(const std::string& filename);
-  emp::DataFile& SetupTransmissionFile(const std::string& filename);
-  emp::DataFile& SetupTagDistFile(const std::string& filename);
-  emp::DataFile& SetupSymDiversityFile(const std::string& filename);
-  emp::DataFile& SetupReproCountFile(const std::string& filename);
-  void SetupSpatialDataFile(const std::string& filename);
-  virtual void SetupTransmissionFileColumns(emp::DataFile& file);
-  virtual void SetupHostFileColumns(emp::DataFile& file);
-  emp::DataMonitor<size_t>& GetSymReproCountDataNode();
-  emp::DataMonitor<size_t>& GetHostReproCountDataNode();
-  emp::DataMonitor<int>& GetHostCountDataNode();
-  emp::DataMonitor<int>& GetSymCountDataNode();
-  emp::DataMonitor<int>& GetCountHostedSymsDataNode();
-  emp::DataMonitor<int>& GetCountFreeSymsDataNode();
-  emp::DataMonitor<int>& GetUninfectedHostsDataNode();
-  emp::DataMonitor<double, emp::data::Histogram>& GetHorizontalTransmissionAttemptCount();
-  emp::DataMonitor<double, emp::data::Histogram>& GetHorizontalTransmissionTagFailCount();
-  emp::DataMonitor<double, emp::data::Histogram>& GetHorizontalTransmissionSizeFailCount();
-  emp::DataMonitor<double, emp::data::Histogram>& GetHorizontalTransmissionSuccessCount();
-  emp::DataMonitor<double, emp::data::Histogram>& GetVerticalTransmissionAttemptCount();
-  emp::DataMonitor<double, emp::data::Histogram>& GetVerticalTransmissionSuccessCount();
-  emp::DataMonitor<size_t>& GetHostLineageLengthDataNode();
-  emp::DataMonitor<size_t>& GetSymLineageLengthDataNode();
-  emp::DataMonitor<double>& GetSymTowardsPartnerRateDataNode();
-  emp::DataMonitor<double>& GetSymFromPartnerRateDataNode();
-  emp::DataMonitor<double>& GetHostTowardsPartnerRateDataNode();
-  emp::DataMonitor<double>& GetHostFromPartnerRateDataNode();
-  emp::DataMonitor<double>& GetHostTagPermissiveness();
-  emp::DataMonitor<int>& GetHostTagRichness();
-  emp::DataMonitor<double>& GetHostTagShannonDiversity();
-  emp::DataMonitor<int>& GetSymbiontTagRichness();
-  emp::DataMonitor<double>& GetSymbiontTagShannonDiversity();
-  emp::DataMonitor<double, emp::data::Histogram>& GetTagDistanceDataNode();
-  emp::DataMonitor<double, emp::data::Histogram>& GetHostIntValDataNode();
-  emp::DataMonitor<double, emp::data::Histogram>& GetSymIntValDataNode();
-  emp::DataMonitor<double, emp::data::Histogram>& GetFreeSymIntValDataNode();
-  emp::DataMonitor<double, emp::data::Histogram>& GetHostedSymIntValDataNode();
-  emp::DataMonitor<double, emp::data::Histogram>& GetSymInfectChanceDataNode();
-  emp::DataMonitor<double, emp::data::Histogram>& GetFreeSymInfectChanceDataNode();
-  emp::DataMonitor<double, emp::data::Histogram>& GetHostedSymInfectChanceDataNode();
-  emp::DataMonitor<double, emp::data::Histogram>& GetWithinHostMeanDataNode();
-  emp::DataMonitor<double, emp::data::Histogram>& GetWithinHostVarianceDataNode();
-
 
   // Definitions of setup function, expanded in WorldSetup.cc
   virtual void Setup();
