@@ -187,7 +187,7 @@ TEST_CASE("Setup correctly sets up interaction compatibility checks", "[sgp][sgp
 	config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
 	config.TASK_PROFILE_MODE("self-all");
 	config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
-	config.TAG_PROFILE_COMPATIBILITY_MODE("tag-less-or-equal-cutoff");
+	config.TAG_COMPATIBILITY_MODE("always");
 	world_t world(random, &config);
 	
 	emp::Ptr<sgp_host_t> host = emp::NewPtr<sgp_host_t>(&random, &world, &config);
@@ -256,6 +256,8 @@ TEST_CASE("Setup correctly sets up interaction compatibility checks", "[sgp][sgp
 
 	WHEN("INTERACTION_COMPATIBILITY_MODE allows interactions based on tag match (\"tag-match\")") {
 		config.INTERACTION_COMPATIBILITY_MODE("tag-match");
+		config.TAG_COMPATIBILITY_MODE("tag-less-or-equal-cutoff");
+		config.TAG_MATCHING(1);
 		world.Setup();
 
 		WHEN("A host and symbiont have mismatching tags and tasks"){
@@ -295,6 +297,116 @@ TEST_CASE("Setup correctly sets up interaction compatibility checks", "[sgp][sgp
 		}
 	}
 	
+
+	host.Delete();
+	symbiont.Delete();
+}
+
+TEST_CASE("Setup correctly sets up tag compatibility checks", "[sgp][sgp-unit]"){
+	emp::Random random(61);
+	sgpmode::SymConfigSGP config;
+	test_utils::SetWellMixed(config, 1, 0);
+	config.TAG_MATCHING(1);
+	config.TASK_IO_BANK_SIZE(10);
+	config.INIT_POP_SIZE(0);
+	config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
+	world_t world(random, &config);
+	
+	emp::Ptr<sgp_host_t> host = emp::NewPtr<sgp_host_t>(&random, &world, &config);
+	emp::Ptr<sgp_sym_t> symbiont = emp::NewPtr<sgp_sym_t>(&random, &world, &config);
+
+	WHEN("TAG_COMPATIBILITY_MODE allows all matches (\"always\")"){
+		config.TAG_COMPATIBILITY_MODE("always");
+		world.Setup();
+
+		WHEN("A host and symbiont have matching tags"){
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(true));
+
+			THEN("TagCompatibilityCheck returns true"){
+				REQUIRE(world.TagCompatibilityCheck(*host, *symbiont) == true);
+			}
+		}
+
+		WHEN("A host and symbiont have mismatching tags"){
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("TagCompatibilityCheck returns true"){
+				REQUIRE(world.TagCompatibilityCheck(*host, *symbiont) == true);
+			}
+		}
+	}
+
+	WHEN("TAG_COMPATIBILITY_MODE allows matches which are less than or equal to the poisson-drawn distance (\"tag-less-or-equal-cutoff\")"){
+		config.TAG_COMPATIBILITY_MODE("tag-less-or-equal-cutoff");
+		world.Setup();
+
+		WHEN("A host and symbiont have perfectly matching tags and permissiveness is negative"){
+			host->SetTagPermissiveness(-1);
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(true));
+
+			THEN("TagCompatibilityCheck returns true"){
+				REQUIRE(world.TagCompatibilityCheck(*host, *symbiont) == true);
+			}
+		}
+
+		WHEN("A host and symbiont have mismatching tags and permissiveness is high"){
+			host->SetTagPermissiveness(10);
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("TagCompatibilityCheck returns true"){
+				REQUIRE(world.TagCompatibilityCheck(*host, *symbiont) == true);
+			}
+		}
+
+		WHEN("A host and symbiont have mismatching tags and permissiveness is low"){
+			host->SetTagPermissiveness(0);
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("TagCompatibilityCheck returns false"){
+				REQUIRE(world.TagCompatibilityCheck(*host, *symbiont) == false);
+			}
+		}
+	}
+
+	WHEN("TAG_COMPATIBILITY_MODE allows matches which are strictly less than the poisson-drawn distance (\"tag-less-cutoff\")"){
+		config.TAG_COMPATIBILITY_MODE("tag-less-cutoff");
+		world.Setup();
+
+		WHEN("A host and symbiont have perfectly matching tags and permissiveness is negative"){
+			host->SetTagPermissiveness(-1);
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(true));
+
+			THEN("TagCompatibilityCheck returns false"){
+				REQUIRE(world.TagCompatibilityCheck(*host, *symbiont) == false);
+			}
+		}
+
+		WHEN("A host and symbiont have mismatching tags and permissiveness is high"){
+			host->SetTagPermissiveness(10);
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("TagCompatibilityCheck returns true"){
+				REQUIRE(world.TagCompatibilityCheck(*host, *symbiont) == true);
+			}
+		}
+
+		WHEN("A host and symbiont have mismatching tags and permissiveness is low"){
+			host->SetTagPermissiveness(0);
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("TagCompatibilityCheck returns false"){
+				REQUIRE(world.TagCompatibilityCheck(*host, *symbiont) == false);
+			}
+		}
+	}
 
 	host.Delete();
 	symbiont.Delete();

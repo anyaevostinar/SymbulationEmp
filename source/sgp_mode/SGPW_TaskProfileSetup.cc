@@ -83,6 +83,55 @@ void SGPWorld::SetupTaskProfileCompatibilityMode() {
 }
 
 /***
+ * Set up TAG_COMPATIBILITY_MODE. 
+ * Determines whether hosts and symbionts tag match
+ */
+void SGPWorld::SetupTagCompatibilityMode() {
+  if (sgp_config.TAG_COMPATIBILITY_MODE() == "always") {
+    fun_tag_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool {
+      return true;
+    };
+  } else if (sgp_config.TAG_COMPATIBILITY_MODE() == "tag-less-or-equal-cutoff") {
+    if(sgp_config.TAG_MATCHING() == false) {
+      std::cout << "Tag matching must be on for tags to be used!" << std::endl;
+      std::cout << "Exiting." << std::endl;
+      exit(-1);
+    }
+    fun_tag_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool {
+      const double tag_distance = (*tag_metric)(host.GetTag(), sym.GetTag()) * TAG_LENGTH;
+      const double permissiveness_mean = host.GetTagPermissiveness();
+      const double cutoff = GetRandom().GetPoisson(permissiveness_mean * TAG_LENGTH);
+      return tag_distance <= cutoff;
+    };
+  } else if (sgp_config.TAG_COMPATIBILITY_MODE() == "tag-less-cutoff") {
+    if(sgp_config.TAG_MATCHING() == false) {
+      std::cout << "Tag matching must be on for tags to be used!" << std::endl;
+      std::cout << "Exiting." << std::endl;
+      exit(-1);
+    }
+    fun_tag_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool {
+      const double tag_distance = (*tag_metric)(host.GetTag(), sym.GetTag()) * TAG_LENGTH;
+      const double permissiveness_mean = host.GetTagPermissiveness();
+      const double cutoff = GetRandom().GetPoisson(permissiveness_mean * TAG_LENGTH);
+      return tag_distance < cutoff;
+    };
+  } else {
+    std::cout << "Unrecognized TAG_COMPATIBILITY_MODE: " << sgp_config.TAG_COMPATIBILITY_MODE() << std::endl;
+    std::cout << "Exiting." << std::endl;
+    exit(-1);
+  }
+}
+
+/***
  * Set up INTERACTION_COMPATIBILITY_MODE. 
  * Determines whether hosts and symbionts can interact
  */
@@ -109,9 +158,7 @@ void SGPWorld::SetupInteractionCompatibilityMode() {
       sgp_host_t& host,
       sgp_sym_t& sym
     ) -> bool {
-      std::cout << "THIS IS NOT YET IMPLEMENTED." << std::endl;
-      return false;
-      //return fun_tag_compatibility_check(host, sym);
+      return fun_tag_compatibility_check(host, sym);
     };
   } else {
     std::cout << "Unrecognized INTERACTION_COMPATIBILITY_MODE: " << sgp_config.INTERACTION_COMPATIBILITY_MODE() << std::endl;

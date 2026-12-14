@@ -12,6 +12,7 @@ namespace sgpmode {
     // These are defined in SGPW_TaskProfileSetup
     SetupTaskProfileMode();
     SetupTaskProfileCompatibilityMode();
+    SetupTagCompatibilityMode();
     SetupInteractionCompatibilityMode();
     SetupHorizontalTransmissionCompatibilityMode();
 
