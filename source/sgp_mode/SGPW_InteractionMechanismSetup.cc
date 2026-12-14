@@ -396,6 +396,7 @@ namespace sgpmode {
           double endosym_interaction_value = 0.0;
           auto& endosymbionts = host.GetSymbionts();
           for (size_t sym_i = 0; sym_i < endosymbionts.size(); ++sym_i) {
+            
             // Check if symbiont matches task profile
             emp::Ptr<sgp_sym_t> endosym_ptr = static_cast<sgp_sym_t*>(endosymbionts[sym_i].Raw());
             interact = fun_task_profile_compatibility_check(
@@ -403,6 +404,7 @@ namespace sgpmode {
               fun_get_sym_task_profile(*endosym_ptr)
             );
             if (interact) {
+          
               endosym_interaction_value = endosym_ptr->GetIntVal();
               if (endosym_interaction_value < 0.0) {
                 escapee_ids.emplace_back(sym_i);
@@ -435,27 +437,38 @@ namespace sgpmode {
             emp_assert(death_chance <= base_death_chance);
             emp_assert(death_chance >= mutualist_death_chance);
           } // Otherwise, interaction value == 0.0, no interaction (neutral).
+          
+          bool host_will_die = random_ptr->P(death_chance);
 
-          // Kill host with chosen probability + allow any parasite escapees out
-          if (random_ptr->P(death_chance)) {
+          if((host_will_die && sgp_config.PARASITE_ESCAPEE_TIMING() == "on-match-host-death") || sgp_config.PARASITE_ESCAPEE_TIMING() == "on-match"){
+           
             // ------
             // Give any escapees a chance to escape!
             // Once we leave this signal, the host (and this symbiont) will
             // potentially be deleted.
-            // So, we need to handle the reproduction here (versus putting it into the queue) .
+            // So, we need to handle the reproduction here (versus putting it into the queue) . 
+            
             for (size_t escapee_id : escapee_ids) {
-              emp::Ptr<sgp_sym_t> endosym_ptr = static_cast<sgp_sym_t*>(endosymbionts[escapee_id].Raw());
-              for (size_t i = 0; i < sgp_config.PARASITE_NUM_OFFSPRING_ON_STRESS_INTERACTION(); ++i) {
-                emp::Ptr<Organism> sym_offspring = endosym_ptr->Reproduce();
-                symbiont_stress_escapees.emplace_back(
-                  static_cast<sgp_sym_t*>(sym_offspring.Raw()),
-                  endosym_ptr,
-                  endosym_ptr->GetHardware().GetCPUState().GetLocation()
-                );
+                emp::Ptr<sgp_sym_t> endosym_ptr = static_cast<sgp_sym_t*>(endosymbionts[escapee_id].Raw());
+                for (size_t i = 0; i < sgp_config.PARASITE_NUM_OFFSPRING_ON_STRESS_INTERACTION(); ++i) {
+                  emp::Ptr<Organism> sym_offspring = endosym_ptr->Reproduce();
+                  symbiont_stress_escapees.emplace_back(
+                    static_cast<sgp_sym_t*>(sym_offspring.Raw()),
+                    endosym_ptr,
+                    endosym_ptr->GetHardware().GetCPUState().GetLocation()
+                  );
+                }
+                //This symbiont will die but we want to keep it in the graveyard for escapee birth processing
+                if(host_will_die){
+                  SendToGraveyard(endosym_ptr);
+                }
               }
-              //This symbiont will die but we want to keep it in the graveyard for escapee birth processing
-              SendToGraveyard(endosym_ptr);
-            }
+          }
+
+          // Kill host with chosen probability
+          if (host_will_die) {
+
+  
             //We are clearing syms to make sure the host doesn't delete them in its destructor.
             //We can't use vector.clear() because that calls ~Symbiont
             //TODO Ideally we should be able to call SendToGraveyard(host);
