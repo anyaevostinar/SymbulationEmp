@@ -27,6 +27,7 @@ TEST_CASE("Tag matching", "[default]") {
   WHEN("Hamming metric is used") {
     config.TAG_METRIC("hamming");
     sym_world_t world(random, &config);
+    world.SetupTagMatching();
     world.SetupSpatialStructure();
 
     emp::BitSet<TAG_LENGTH> symbiont_tag = emp::BitSet<TAG_LENGTH>("00000000000000000000000000000000");
@@ -204,6 +205,7 @@ TEST_CASE("Tag matching", "[default]") {
     config.TAG_METRIC("streak");
     sym_world_t world(random, &config);
     world.SetupSpatialStructure();
+    world.SetupTagMatching();
     emp::BitSet<TAG_LENGTH> symbiont_tag = emp::BitSet<TAG_LENGTH>("00000000000000000000000000000000");
     emp::BitSet<TAG_LENGTH> similar_tag = emp::BitSet<TAG_LENGTH>("00100101011000000000000000000000");
     emp::BitSet<TAG_LENGTH> distant_tag = emp::BitSet<TAG_LENGTH>("00111111111111111111110000000000");
@@ -383,6 +385,7 @@ TEST_CASE("Tag matching", "[default]") {
     config.TAG_METRIC("hash");
     sym_world_t world(random, &config);
     world.SetupSpatialStructure();
+    world.SetupTagMatching();
     emp::BitSet<TAG_LENGTH> symbiont_tag = emp::BitSet<TAG_LENGTH>("10000000011000000000000000000000");
     emp::BitSet<TAG_LENGTH> similar_tag = emp::BitSet<TAG_LENGTH>("00000000000000000000000000000000");
     emp::BitSet<TAG_LENGTH> distant_tag = emp::BitSet<TAG_LENGTH>("00000000011000000010000000000001");
@@ -574,6 +577,7 @@ TEST_CASE("Evolvable tag permissiveness", "[default]") {
   test_utils::SetWellMixed(config, 10);
   sym_world_t world(random, &config);
   world.SetupSpatialStructure();
+  world.SetupTagMatching();
 
   WHEN("Host tag permissiveness values can evolve") {
     emp::BitSet<TAG_LENGTH> symbiont_tag = emp::BitSet<TAG_LENGTH>("00000000000000000000000000000000");
@@ -669,7 +673,7 @@ TEST_CASE("SetupSymbionts with tag matching on", "[default]") {
     WHEN("SetupSymbionts is called") {
       config.TAG_MATCHING(1);
       config.TAG_PERMISSIVENESS(0.0);
-      world.SetTagMetric(emp::NewPtr<emp::HammingMetric<TAG_LENGTH>>());
+      world.SetupTagMatching();
       world.SetupSpatialStructure();
       config.HOST_STARTING_TAGS_ONE_PROB(0.5);
       world.SetupHosts(&world_size);
@@ -696,6 +700,7 @@ TEST_CASE("SetupHosts with tag matching on", "[default]") {
     test_utils::SetWellMixed(config, num_to_add);
     sym_world_t world(random, &config);
     world.SetupSpatialStructure();
+    world.SetupTagMatching();
 
     WHEN("Random starting tags are on") {
       config.TAG_MATCHING(1);

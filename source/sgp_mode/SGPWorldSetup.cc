@@ -79,6 +79,11 @@ void SGPWorld::Setup() {
   // Setup task discovery tracking
   SetupTaskDiscoveryTracker();
 
+  // Setup tag matching 
+  if (sgp_config.TAG_MATCHING()) {
+      SetupTagMatching();
+  }
+
   // CureHost signal
   // TODO: move to default? Figure out how to remove duplication
   if (sgp_config.CURE()) {

@@ -919,6 +919,7 @@ TEST_CASE("GetVerticalTransmissionAttemptCount", "[default]") {
     int int_val = 0;
     config.TAG_MATCHING(1);
     sym_world_t world(random, &config);
+    world.SetupTagMatching();
     size_t world_size = 4;
     world.Resize(world_size);
     config.SYM_VERT_TRANS_RES(0);
@@ -1014,6 +1015,7 @@ TEST_CASE("GetVerticalTransmissionSuccessCount", "[default]") {
     double int_val = 1;
     config.TAG_MATCHING(1);
     sym_world_t world(random, &config);
+    world.SetupTagMatching();
     size_t world_size = 4;
     world.Resize(world_size);
     config.SYM_VERT_TRANS_RES(0);
