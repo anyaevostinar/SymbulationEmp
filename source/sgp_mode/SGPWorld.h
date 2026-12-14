@@ -69,6 +69,12 @@ public:
     sgp_host_t&               /* host_parent_ptr (trans from) */
   )>;
 
+  // Determines whether a host and symbiont are interaction-capable.
+  using fun_interaction_compatibility_t = std::function<bool(
+    sgp_host_t&,
+    sgp_sym_t&
+  )>;
+
   // Are host and endosymbiont compatible for horizontal transmission?
   // At the moment, task match based on parent vs current
   // NOTE: arguments can't be const because necessary Host.h/Organism.h functions aren't const
@@ -300,6 +306,11 @@ protected:
   // - Used to check eligibility for vertical / horizontal transmission, etc.
   fun_horizontal_transmission_compatibility_check_t fun_horizontal_transmission_compatibility_check;
 
+  // Function to check interaction compatibility between host and symbiont
+  fun_interaction_compatibility_t fun_interaction_compatibility_check;
+  
+  // Function to check determine task compatibility between host and symbiont
+  // - Defines what task profile are "close enough"
   fun_task_profile_compatibility_t fun_task_profile_compatibility_check;
 
   // Configurable function that accesses task profile to be used for hosts.
@@ -559,6 +570,7 @@ protected:
   void OverrideSymRewardsNutrient();
   void SetupTaskProfileMode();
   void SetupTaskProfileCompatibilityMode();
+  void SetupInteractionCompatibilityMode();
   void SetupHorizontalTransmissionCompatibilityMode();
   void SetupFindHostForHorizontalTransmission();
   void SetupHostSymInteractions();
@@ -767,6 +779,13 @@ public:
     const emp::BitVector& sym_task_profile
   ) {
     return fun_task_profile_compatibility_check(host_task_profile, sym_task_profile);
+  }
+
+   bool InteractionCompatibilityCheck(
+    sgp_host_t& host,
+    sgp_sym_t& sym
+  ) {
+    return fun_interaction_compatibility_check(host, sym);
   }
 
 

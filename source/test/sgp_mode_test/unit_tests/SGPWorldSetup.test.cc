@@ -177,3 +177,125 @@ TEST_CASE("Setup correctly sets symbiont task profile functions", "[sgp][sgp-uni
 		symbiont.Delete();
 	}
 }
+
+TEST_CASE("Setup correctly sets up interaction compatibility checks", "[sgp][sgp-unit]"){
+	emp::Random random(61);
+	sgpmode::SymConfigSGP config;
+	test_utils::SetWellMixed(config, 1, 0);
+	config.TASK_IO_BANK_SIZE(10);
+	config.INIT_POP_SIZE(0);
+	config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
+	config.TASK_PROFILE_MODE("self-all");
+	config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+	config.TAG_PROFILE_COMPATIBILITY_MODE("tag-less-or-equal-cutoff");
+	world_t world(random, &config);
+	
+	emp::Ptr<sgp_host_t> host = emp::NewPtr<sgp_host_t>(&random, &world, &config);
+	emp::Ptr<sgp_sym_t> symbiont = emp::NewPtr<sgp_sym_t>(&random, &world, &config);
+	host->GetHardware().GetCPUState().Reset(9);
+	symbiont->GetHardware().GetCPUState().Reset(9);
+	
+
+	WHEN("INTERACTION_COMPATIBILITY_MODE allows all interactions (\"always\")") {
+		config.INTERACTION_COMPATIBILITY_MODE("always");
+		world.Setup();
+
+		WHEN("A host and symbiont have mismatching tags and tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(7);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("InteractionCompatibilityCheck returns true"){
+				REQUIRE(world.InteractionCompatibilityCheck(*host, *symbiont) == true);
+			}
+		}
+	}
+	
+	WHEN("INTERACTION_COMPATIBILITY_MODE allows interactions based on task match (\"task-match\")") {
+		config.INTERACTION_COMPATIBILITY_MODE("task-match");
+		world.Setup();
+
+		WHEN("A host and symbiont have mismatching tags and tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(7);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("InteractionCompatibilityCheck returns false"){
+				REQUIRE(world.InteractionCompatibilityCheck(*host, *symbiont) == false);
+			}
+		}
+
+		WHEN("A host and symbiont have mismatching tags and matching tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(6);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("InteractionCompatibilityCheck returns true"){
+				REQUIRE(world.InteractionCompatibilityCheck(*host, *symbiont) == true);
+			}
+		}
+
+		WHEN("A host and symbiont have matching tags and mismatching tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(7);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(true));
+
+			THEN("InteractionCompatibilityCheck returns false"){
+				REQUIRE(world.InteractionCompatibilityCheck(*host, *symbiont) == false);
+			}
+		}
+	}
+
+	WHEN("INTERACTION_COMPATIBILITY_MODE allows interactions based on tag match (\"tag-match\")") {
+		config.INTERACTION_COMPATIBILITY_MODE("tag-match");
+		world.Setup();
+
+		WHEN("A host and symbiont have mismatching tags and tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(7);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("InteractionCompatibilityCheck returns false"){
+				REQUIRE(world.InteractionCompatibilityCheck(*host, *symbiont) == false);
+			}
+		}
+
+		WHEN("A host and symbiont have mismatching tags and matching tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(6);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("InteractionCompatibilityCheck returns false"){
+				REQUIRE(world.InteractionCompatibilityCheck(*host, *symbiont) == false);
+			}
+		}
+
+		WHEN("A host and symbiont have matching tags and mismatching tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(7);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(true));
+
+			THEN("InteractionCompatibilityCheck returns true"){
+				REQUIRE(world.InteractionCompatibilityCheck(*host, *symbiont) == true);
+			}
+		}
+	}
+	
+
+	host.Delete();
+	symbiont.Delete();
+}

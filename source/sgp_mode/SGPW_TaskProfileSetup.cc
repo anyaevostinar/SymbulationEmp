@@ -82,6 +82,44 @@ void SGPWorld::SetupTaskProfileCompatibilityMode() {
 
 }
 
+/***
+ * Set up INTERACTION_COMPATIBILITY_MODE. 
+ * Determines whether hosts and symbionts can interact
+ */
+void SGPWorld::SetupInteractionCompatibilityMode() {
+  if (sgp_config.INTERACTION_COMPATIBILITY_MODE() == "always") {
+    // Interactions can always happen
+    fun_interaction_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool {
+      return true;
+    };
+  } else if (sgp_config.INTERACTION_COMPATIBILITY_MODE() == "task-match") {
+    // Interactions are compatible if tasks match
+    fun_interaction_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool {
+      return fun_task_profile_compatibility_check(fun_get_host_task_profile(host), fun_get_sym_task_profile(sym));
+    };
+  } else if (sgp_config.INTERACTION_COMPATIBILITY_MODE() == "tag-match") {
+    // Interactions are compatible if tags match
+    fun_interaction_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool {
+      std::cout << "THIS IS NOT YET IMPLEMENTED." << std::endl;
+      return false;
+      //return fun_tag_compatibility_check(host, sym);
+    };
+  } else {
+    std::cout << "Unrecognized INTERACTION_COMPATIBILITY_MODE: " << sgp_config.INTERACTION_COMPATIBILITY_MODE() << std::endl;
+    std::cout << "Exiting." << std::endl;
+    exit(-1);
+  }
+}
+
 void SGPWorld::SetupHorizontalTransmissionCompatibilityMode() {
   // Setup function that determines horizontal transmission compatibility based on task profiles
   if (sgp_config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE() == "always") {
