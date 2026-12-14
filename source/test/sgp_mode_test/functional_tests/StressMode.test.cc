@@ -119,6 +119,161 @@ TEST_CASE("Stress event", "[sgp]") {
 
 }
 
+TEST_CASE("Stress Int-Val Escape", "[elias]") {
+  using world_t = sgpmode::SGPWorld;
+
+  sgpmode::SymConfigSGP config;
+  config.CYCLES_PER_UPDATE(4);
+
+  config.HOST_REPRO_RES(1000); // No repro for these tests
+  config.SYM_HORIZ_TRANS_RES(5);
+  config.SYM_VERT_TRANS_RES(5);
+  config.SEED(61);
+  config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
+  config.EVENTS_CFG_PATH("source/test/sgp_mode_test/no-events.json");
+  config.FILE_PATH("SGPStressMode_test_output");
+  test_utils::SetWellMixed(config, 2, 2);
+  // Zero out mutation rates
+  test_utils::SetNoMutation(config);
+  // Stress settings
+  config.ENABLE_STRESS(true);
+  config.STRESS_INTERVAL(10);
+  config.BASE_DEATH_CHANCE(0.0);
+  config.INIT_POP_SIZE(0);
+  // Initialize random number generator
+  emp::Random random(config.SEED());
+
+
+  config.STRESS_TYPE("interaction-value");
+  config.SYM_INT(-1);
+  config.FIND_NEIGHBOR_HOST_ATTEMPTS(10);
+  
+  WHEN("Stress Parasites only Escape on Death") {
+    
+    config.PARASITE_ESCAPEE_TIMING("on-match-host-death");
+    config.PARASITE_NUM_OFFSPRING_ON_STRESS_INTERACTION(1);
+    config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+    world_t world(random, &config);
+    world.Setup();
+
+    emp::Ptr<sgp_host_t> infected_host = emp::NewPtr<sgp_host_t>(&random, &world, &config, world.GetProgramBuilder().CreateNotProgram(100));
+    emp::Ptr<sgp_host_t> uninfected_host = emp::NewPtr<sgp_host_t>(&random, &world, &config, world.GetProgramBuilder().CreateNotProgram(100));
+    emp::Ptr<sgp_sym_t> symbiont = emp::NewPtr<sgp_sym_t> (&random, &world, &config, world.GetProgramBuilder().CreateNotProgram(100));
+
+    world.AddOrgAt(infected_host, 0);
+    world.AddOrgAt(uninfected_host, 1);
+    infected_host->AddSymbiont(symbiont);
+
+    infected_host->GetHardware().GetCPUState().MarkTaskPerformed(0);
+    symbiont->GetHardware().GetCPUState().MarkTaskPerformed(0);
+    symbiont->SetIntVal(-1);
+    uninfected_host->GetHardware().GetCPUState().MarkTaskPerformed(0);
+    
+    WHEN("Host dies"){
+      config.PARASITE_DEATH_CHANCE(1.0);
+      // Run world up until stress event
+      for (size_t i = 0; i < config.STRESS_INTERVAL(); ++i) {
+        
+        world.Update();
+      }
+      
+      REQUIRE(uninfected_host->HasSym() == false);
+      // Next update should trigger stress event
+      world.Update();
+
+      THEN("Unifected Host becomes infected") {
+
+        REQUIRE(uninfected_host->HasSym() == true);
+      }
+    }
+
+    WHEN("Host does not die"){
+      config.PARASITE_DEATH_CHANCE(0.0);
+      // Run world up until stress event
+      for (size_t i = 0; i < config.STRESS_INTERVAL(); ++i) {
+        
+        world.Update();
+      }
+      
+      REQUIRE(uninfected_host->HasSym() == false);
+      // Next update should trigger stress event
+      world.Update();
+
+      THEN("Unifected Host does not become infected") {
+
+        REQUIRE(uninfected_host->HasSym() == false);
+      }
+    }
+
+    
+  }
+
+  WHEN("Stress Parasites Escape Irregardless of Host Death") {
+    
+    config.PARASITE_ESCAPEE_TIMING("on-match");
+    config.PARASITE_NUM_OFFSPRING_ON_STRESS_INTERACTION(1);
+    config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+    world_t world(random, &config);
+    world.Setup();
+
+    emp::Ptr<sgp_host_t> infected_host = emp::NewPtr<sgp_host_t>(&random, &world, &config, world.GetProgramBuilder().CreateNotProgram(100));
+    emp::Ptr<sgp_host_t> uninfected_host = emp::NewPtr<sgp_host_t>(&random, &world, &config, world.GetProgramBuilder().CreateNotProgram(100));
+    emp::Ptr<sgp_sym_t> symbiont = emp::NewPtr<sgp_sym_t> (&random, &world, &config, world.GetProgramBuilder().CreateNotProgram(100));
+
+    world.AddOrgAt(infected_host, 0);
+    world.AddOrgAt(uninfected_host, 1);
+    infected_host->AddSymbiont(symbiont);
+
+    infected_host->GetHardware().GetCPUState().MarkTaskPerformed(0);
+    symbiont->GetHardware().GetCPUState().MarkTaskPerformed(0);
+    symbiont->SetIntVal(-1);
+    uninfected_host->GetHardware().GetCPUState().MarkTaskPerformed(0);
+    
+    WHEN("Host dies"){
+
+     
+      config.PARASITE_DEATH_CHANCE(1.0);
+      // Run world up until stress event
+      for (size_t i = 0; i < config.STRESS_INTERVAL(); ++i) {
+        
+        world.Update();
+      }
+      
+      REQUIRE(uninfected_host->HasSym() == false);
+      // Next update should trigger stress event
+      world.Update();
+
+      THEN("Unifected Host becomes infected") {
+
+        REQUIRE(uninfected_host->HasSym() == true);
+      }
+    }
+
+    WHEN("Host does not die"){
+      config.PARASITE_DEATH_CHANCE(0.0);
+      config.BASE_DEATH_CHANCE(0.0);
+      // Run world up until stress event
+      for (size_t i = 0; i < config.STRESS_INTERVAL(); ++i) {
+        world.Update();
+
+      }
+      
+      REQUIRE(uninfected_host->HasSym() == false);
+      // Next update should trigger stress event
+      world.Update();
+
+      THEN("Unifected Host becomes infected") {
+
+        REQUIRE(uninfected_host->HasSym() == true);
+      }
+    }
+
+    
+  }
+
+
+}
+
 TEST_CASE("Stress hosts evolve", "[sgp][sgp-functional]") {
   using world_t = sgpmode::SGPWorld;
 
