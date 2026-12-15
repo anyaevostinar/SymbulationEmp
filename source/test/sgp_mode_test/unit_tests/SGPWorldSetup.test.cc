@@ -531,7 +531,7 @@ TEST_CASE("Setup correctly sets up vertical transmission compatibility checks", 
 		}
 	}
 	
-
 	host.Delete();
+	host_offspring.Delete();
 	symbiont.Delete();
 }
