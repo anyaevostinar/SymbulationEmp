@@ -1096,6 +1096,7 @@ TEST_CASE("GetHostTagPermissiveness", "[default]") {
     test_utils::SetWellMixed(config, 10);
     sym_world_t world(random, &config);
     world.SetupSpatialStructure();
+    world.SetupTagMatching();
 
     emp::DataMonitor<double>& data_node_host_permissiveness = world.GetHostTagPermissiveness();
     REQUIRE(data_node_host_permissiveness.GetCount() == 0);

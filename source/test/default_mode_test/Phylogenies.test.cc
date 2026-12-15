@@ -373,6 +373,7 @@ TEST_CASE("Tag-based Phylogeny", "[default]") {
 
   sym_world_t world(random, &config);
   world.SetupSpatialStructure();
+  world.SetupTagMatching();
 
   emp::HammingMetric<TAG_LENGTH> tag_metric = emp::HammingMetric<TAG_LENGTH>();
 
