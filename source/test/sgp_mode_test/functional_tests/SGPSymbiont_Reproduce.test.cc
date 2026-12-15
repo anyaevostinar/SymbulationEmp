@@ -118,7 +118,8 @@ TEST_CASE("SGPSymbiont Vertical Transmission", "[sgp][sgp-functional]"){
   test_utils::SetWellMixed(config, 100, 0);
   GIVEN("A host infected with a symbiont in the world when self-all task mode and task match required for vt"){
     config.TASK_PROFILE_MODE("self-all");
-    config.VT_TASK_MATCH(true);
+    config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+    config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE("task-match");
     world_t world(random, &config);
     world.Setup();
     auto& prog_builder = world.GetProgramBuilder();
@@ -165,7 +166,8 @@ TEST_CASE("SGPSymbiont Vertical Transmission", "[sgp][sgp-functional]"){
 
   GIVEN("A host infected with a symbiont in the world when parent-all task mode and task match required for vt"){
     config.TASK_PROFILE_MODE("parent-all");
-    config.VT_TASK_MATCH(true);
+    config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+    config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE("task-match");
     world_t world(random, &config);
     world.Setup();
     auto& prog_builder = world.GetProgramBuilder();
@@ -212,7 +214,8 @@ TEST_CASE("SGPSymbiont Vertical Transmission", "[sgp][sgp-functional]"){
 
   GIVEN("A host infected with a symbiont in the world when VT task match is off"){
     config.TASK_PROFILE_MODE("self-all");
-    config.VT_TASK_MATCH(false);
+    config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+    config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE("always");
     world_t world(random, &config);
     world.Setup();
     auto& prog_builder = world.GetProgramBuilder();

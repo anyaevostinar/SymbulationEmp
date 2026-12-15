@@ -411,3 +411,127 @@ TEST_CASE("Setup correctly sets up tag compatibility checks", "[sgp][sgp-unit]")
 	host.Delete();
 	symbiont.Delete();
 }
+
+TEST_CASE("Setup correctly sets up vertical transmission compatibility checks", "[sgp][sgp-unit]"){
+	emp::Random random(61);
+	sgpmode::SymConfigSGP config;
+	test_utils::SetWellMixed(config, 1, 0);
+	config.TASK_IO_BANK_SIZE(10);
+	config.INIT_POP_SIZE(0);
+	config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
+	config.TASK_PROFILE_MODE("self-all");
+	config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+	config.TAG_COMPATIBILITY_MODE("always");
+	world_t world(random, &config);
+	
+	emp::Ptr<sgp_host_t> host = emp::NewPtr<sgp_host_t>(&random, &world, &config);
+	emp::Ptr<sgp_host_t> host_offspring = emp::NewPtr<sgp_host_t>(&random, &world, &config);
+	emp::Ptr<sgp_sym_t> symbiont = emp::NewPtr<sgp_sym_t>(&random, &world, &config);
+	host->GetHardware().GetCPUState().Reset(9);
+	symbiont->GetHardware().GetCPUState().Reset(9);
+
+	WHEN("VERTICAL_TRANSMISSION_COMPATIBILITY_MODE allows all interactions (\"always\")") {
+		config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE("always");
+		world.Setup();
+
+		WHEN("A host and symbiont have mismatching tags and tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(7);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("CheckVertTransCompatibility returns true"){
+				REQUIRE(world.CheckVertTransCompatibility(*symbiont, host_offspring, host) == true);
+			}
+		}
+	}
+	
+	WHEN("VERTICAL_TRANSMISSION_COMPATIBILITY_MODE allows interactions based on task match (\"task-match\")") {
+		config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE("task-match");
+		world.Setup();
+
+		WHEN("A host and symbiont have mismatching tags and tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(7);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("CheckVertTransCompatibility returns false"){
+				REQUIRE(world.CheckVertTransCompatibility(*symbiont, host_offspring, host) == false);
+			}
+		}
+
+		WHEN("A host and symbiont have mismatching tags and matching tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(6);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("CheckVertTransCompatibility returns true"){
+				REQUIRE(world.CheckVertTransCompatibility(*symbiont, host_offspring, host) == true);
+			}
+		}
+
+		WHEN("A host and symbiont have matching tags and mismatching tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(7);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(true));
+
+			THEN("CheckVertTransCompatibility returns false"){
+				REQUIRE(world.CheckVertTransCompatibility(*symbiont, host_offspring, host) == false);
+			}
+		}
+	}
+
+	WHEN("VERTICAL_TRANSMISSION_COMPATIBILITY_MODE allows interactions based on tag match (\"tag-match\")") {
+		config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE("tag-match");
+		config.TAG_COMPATIBILITY_MODE("tag-less-or-equal-cutoff");
+		config.TAG_MATCHING(1);
+		world.Setup();
+
+		WHEN("A host and symbiont have mismatching tags and tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(7);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("CheckVertTransCompatibility returns false"){
+				REQUIRE(world.CheckVertTransCompatibility(*symbiont, host_offspring, host) == false);
+			}
+		}
+
+		WHEN("A host and symbiont have mismatching tags and matching tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(6);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("CheckVertTransCompatibility returns false"){
+				REQUIRE(world.CheckVertTransCompatibility(*symbiont, host_offspring, host) == false);
+			}
+		}
+
+		WHEN("A host and symbiont have matching tags and mismatching tasks"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(6);
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(7);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			
+			THEN("CheckVertTransCompatibility returns true"){
+				REQUIRE(world.CheckVertTransCompatibility(*symbiont, host_offspring, host) == true);
+			}
+		}
+	}
+	
+
+	host.Delete();
+	symbiont.Delete();
+}
