@@ -169,13 +169,15 @@ void SGPWorld::SetupInteractionCompatibilityMode() {
 
 void SGPWorld::SetupHorizontalTransmissionCompatibilityMode() {
   // Setup function that determines horizontal transmission compatibility based on task profiles
+
+  // Setup base HT compatibility (governs whether symbionts can infect a non-full host)
   if (sgp_config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE() == "always") {
-    fun_horizontal_transmission_compatibility_check = [](
+    fun_base_horizontal_transmission_compatibility_check = [](
       sgp_host_t& host,
       sgp_sym_t& sym
     ) -> bool { return true; };
-  } else if (sgp_config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE() == "task-profile-compatible") {
-    fun_horizontal_transmission_compatibility_check = [this](
+  } else if (sgp_config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE() == "task-match") {
+    fun_base_horizontal_transmission_compatibility_check = [this](
       sgp_host_t& host,
       sgp_sym_t& sym
     ) -> bool {
@@ -183,26 +185,178 @@ void SGPWorld::SetupHorizontalTransmissionCompatibilityMode() {
       const auto& sym_profile = fun_get_sym_task_profile(sym);
       return fun_task_profile_compatibility_check(host_profile, sym_profile);
     };
-  } else if (sgp_config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE() == "task-profile-strictly-stronger-match") {
-    fun_horizontal_transmission_compatibility_check = [this](
+  } else if (sgp_config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE() == "tag-match") {
+    fun_base_horizontal_transmission_compatibility_check = [this](
       sgp_host_t& host,
       sgp_sym_t& sym
     ) -> bool {
-      const auto& sym_profile = fun_get_sym_task_profile(sym);
-      return NoBetterOrEquallyMatchingSymbionts(host, sym_profile);
-    };
-  } else if (sgp_config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE() == "task-profile-stronger-or-equal-match") {
-    fun_horizontal_transmission_compatibility_check = [this](
-      sgp_host_t& host,
-      sgp_sym_t& sym
-    ) -> bool {
-      const auto& sym_profile = fun_get_sym_task_profile(sym);
-      return NoBetterMatchingSymbionts(host, sym_profile);
+      return fun_tag_compatibility_check(host, sym);
     };
   } else {
     std::cout << "Unrecognized HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE: " << sgp_config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE() << std::endl;
     std::cout << "Exiting." << std::endl;
     exit(-1);
+  }
+
+  // Setup ousting HT compatibility (governs whether symbionts can infect a full host)
+  if (sgp_config.OUSTING_MODE() == "off") {
+     fun_ousting_horizontal_transmission_compatibility_check = [](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool { return false; };
+  } else if (sgp_config.OUSTING_MODE() == "always") {
+    fun_ousting_horizontal_transmission_compatibility_check = [](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool { return true; };
+  } else if (sgp_config.OUSTING_MODE() == "task-match") {
+    fun_ousting_horizontal_transmission_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool { 
+      const auto& host_profile = fun_get_host_task_profile(host);
+      const auto& sym_profile = fun_get_sym_task_profile(sym);
+      return fun_task_profile_compatibility_check(host_profile, sym_profile);
+    };
+  } else if (sgp_config.OUSTING_MODE() == "task-profile-stronger-or-equal-match") {
+    fun_ousting_horizontal_transmission_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool { 
+      const emp::BitVector& host_task_profile = fun_get_host_task_profile(host);
+      const emp::BitVector& sym_profile = fun_get_sym_task_profile(sym);
+      const size_t match_strength = utils::MatchingOnesCount(
+        sym_profile,
+        host_task_profile
+      );
+      bool strongest_match = true;
+      for (emp::Ptr<Organism> org_ptr : host.GetSymbionts()) {
+        emp::Ptr<sgp_sym_t> endosym_ptr = static_cast<sgp_sym_t*>(org_ptr.Raw());
+        const emp::BitVector& endosym_profile = fun_get_sym_task_profile(*endosym_ptr);
+        const size_t endosym_match_strength = utils::MatchingOnesCount(
+          endosym_profile,
+          host_task_profile
+        );
+        if (match_strength < endosym_match_strength) {
+          strongest_match = false;
+          break;
+        }
+      }
+      return strongest_match;
+    };
+  } else if (sgp_config.OUSTING_MODE() == "task-profile-strictly-stronger-match") {
+    fun_ousting_horizontal_transmission_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool { 
+      const emp::BitVector& host_task_profile = fun_get_host_task_profile(host);
+      const emp::BitVector& sym_profile = fun_get_sym_task_profile(sym);
+      const size_t match_strength = utils::MatchingOnesCount(
+        sym_profile,
+        host_task_profile
+      );
+      bool strongest_match = true;
+      for (emp::Ptr<Organism> org_ptr : host.GetSymbionts()) {
+        emp::Ptr<sgp_sym_t> endosym_ptr = static_cast<sgp_sym_t*>(org_ptr.Raw());
+        const emp::BitVector& endosym_profile = fun_get_sym_task_profile(*endosym_ptr);
+        const size_t endosym_match_strength = utils::MatchingOnesCount(
+          endosym_profile,
+          host_task_profile
+        );
+        if (match_strength <= endosym_match_strength) {
+          strongest_match = false;
+          break;
+        }
+      }
+      return strongest_match;
+    };
+  } else if (sgp_config.OUSTING_MODE() == "tag-match") {
+    fun_ousting_horizontal_transmission_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool { 
+      return fun_tag_compatibility_check(host, sym);
+    };
+  } else if (sgp_config.OUSTING_MODE() == "tag-stronger-or-equal-match") {
+    if(sgp_config.TAG_MATCHING() == false) {
+      std::cout << "Tag matching must be on for tags to be used!" << std::endl;
+      std::cout << "Exiting." << std::endl;
+      exit(-1);
+    }
+
+    fun_ousting_horizontal_transmission_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool { 
+      const double tag_distance = (*tag_metric)(host.GetTag(), sym.GetTag());
+      bool strongest_match = true;
+      for (emp::Ptr<Organism> endosym_ptr : host.GetSymbionts()) {
+        const double endosym_tag_distance = (*tag_metric)(host.GetTag(), endosym_ptr->GetTag());
+        if (endosym_tag_distance < tag_distance) {
+          strongest_match = false;
+          break;
+        }
+      }
+      return strongest_match;
+    };
+  } else if (sgp_config.OUSTING_MODE() == "tag-strictly-stronger-match") {
+    if(sgp_config.TAG_MATCHING() == false) {
+      std::cout << "Tag matching must be on for tags to be used!" << std::endl;
+      std::cout << "Exiting." << std::endl;
+      exit(-1);
+    }
+    
+    fun_ousting_horizontal_transmission_compatibility_check = [this](
+      sgp_host_t& host,
+      sgp_sym_t& sym
+    ) -> bool { 
+      const double tag_distance = (*tag_metric)(host.GetTag(), sym.GetTag());
+      bool strongest_match = true;
+      for (emp::Ptr<Organism> endosym_ptr : host.GetSymbionts()) {
+        const double endosym_tag_distance = (*tag_metric)(host.GetTag(), endosym_ptr->GetTag());
+        if (endosym_tag_distance <= tag_distance) {
+          strongest_match = false;
+          break;
+        }
+      }
+      return strongest_match;
+    };
+  } else {
+    std::cout << "Unrecognized OUSTING_MODE: " << sgp_config.OUSTING_MODE() << std::endl;
+    std::cout << "Exiting." << std::endl;
+    exit(-1);
+  }
+  
+
+
+
+  // Setup HT compatibility (combo base + ousting)
+  if(sgp_config.OUSTING() == false){
+    fun_horizontal_transmission_compatibility_check = fun_base_horizontal_transmission_compatibility_check;
+  } else{
+    if(sgp_config.SYM_LIMIT() > 1){
+      fun_horizontal_transmission_compatibility_check = [this](
+        sgp_host_t& host,
+        sgp_sym_t& sym
+      ) -> bool { 
+        if(host.GetSymbionts().size() < sgp_config.SYM_LIMIT()){
+          return fun_base_horizontal_transmission_compatibility_check(host, sym);
+        } else {
+          return fun_ousting_horizontal_transmission_compatibility_check(host, sym);
+        }
+      };
+    } else { // avoid the config check if it's unnecessary
+      fun_horizontal_transmission_compatibility_check = [this](
+        sgp_host_t& host,
+        sgp_sym_t& sym
+      ) -> bool { 
+        if(!host.HasSym()){
+          return fun_base_horizontal_transmission_compatibility_check(host, sym);
+        } else {
+          return fun_ousting_horizontal_transmission_compatibility_check(host, sym);
+        }
+      };
+    }
   }
 }
 

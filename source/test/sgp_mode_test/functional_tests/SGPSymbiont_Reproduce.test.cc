@@ -301,7 +301,7 @@ TEST_CASE("SGPSymbiont Horizontal Transmission", "[sgp][sgp-functional]"){
   config.SYM_HORIZ_TRANS_RES(0);
   config.VERTICAL_TRANSMISSION(0);
   config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
-  config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("task-profile-compatible");
+  config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("task-match");
   config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
   config.EVENTS_CFG_PATH("source/test/sgp_mode_test/no-events.json");
   config.OUSTING(true); // This way, if the offspring happens to try to infect parent's host, the tests still pass because successful horizontal transmission.

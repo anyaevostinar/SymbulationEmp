@@ -535,3 +535,334 @@ TEST_CASE("Setup correctly sets up vertical transmission compatibility checks", 
 	host_offspring.Delete();
 	symbiont.Delete();
 }
+
+TEST_CASE("Setup correctly sets up horizontal transmission compatibility checks for infecting empty hosts", "[sgp][sgp-unit]"){
+	emp::Random random(61);
+	sgpmode::SymConfigSGP config;
+	test_utils::SetWellMixed(config, 1, 0);
+	config.TASK_IO_BANK_SIZE(10);
+	config.INIT_POP_SIZE(0);
+	config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
+	config.TASK_PROFILE_MODE("self-all");
+	config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+	config.OUSTING(1);
+	config.OUSTING_MODE("task-profile-stronger-or-equal-match");
+	config.TAG_MATCHING(1);
+	config.TAG_COMPATIBILITY_MODE("tag-less-or-equal-cutoff");
+	world_t world(random, &config);
+
+	auto& prog_builder = world.GetProgramBuilder();
+
+	
+	emp::Ptr<sgp_host_t> host = emp::NewPtr<sgp_host_t>(&random, &world, &config, prog_builder.CreateReproProgram(100));
+	emp::Ptr<sgp_sym_t> symbiont = emp::NewPtr<sgp_sym_t>(&random, &world, &config);
+	host->GetHardware().GetCPUState().Reset(9);
+	symbiont->GetHardware().GetCPUState().Reset(9);
+
+	host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+	symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+	
+
+	size_t host_task = 6;
+	host->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+
+	WHEN("HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE allows all incoming horizontal transmissions (\"always\")") {
+		config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("always");
+		world.Setup();
+
+		WHEN("A host is neither tag- nor task-matching"){
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task + 1);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *symbiont) == true);
+			}
+		}
+	}
+
+	WHEN("HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE allows task-matching incoming horizontal transmissions (\"task-match\")") {
+		config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("task-match");
+		world.Setup();
+
+		WHEN("A host and symbiont are not task-matching"){
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task + 1);
+
+			THEN("CheckHorizTransCompatibility returns false"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *symbiont) == false);
+			}
+		}
+
+		WHEN("A host and symbiont are task-matching"){
+			symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+			
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *symbiont) == true);
+			}
+		}
+	}
+
+	WHEN("HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE allows tag-matching incoming horizontal transmissions (\"tag-match\")") {
+		config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("tag-match");
+		world.Setup();
+
+		WHEN("A host and symbiont are not tag-matching"){
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+
+			THEN("CheckHorizTransCompatibility returns false"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *symbiont) == false);
+			}
+		}
+
+		WHEN("A host and symbiont are tag-matching"){
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			symbiont->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *symbiont) == true);
+			}
+		}
+	}
+
+	host.Delete();
+	symbiont.Delete();
+}
+
+TEST_CASE("Setup correctly sets up horizontal transmission compatibility checks for infecting full hosts (ousting check)", "[sgp][sgp-unit]"){
+	emp::Random random(61);
+	sgpmode::SymConfigSGP config;
+	test_utils::SetWellMixed(config, 1, 0);
+	config.TASK_IO_BANK_SIZE(10);
+	config.INIT_POP_SIZE(0);
+	config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
+	config.TASK_PROFILE_MODE("self-all");
+	config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+	config.TAG_MATCHING(1);
+	config.OUSTING(1);
+	config.TAG_COMPATIBILITY_MODE("tag-less-cutoff");
+	config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("tag-match");
+	world_t world(random, &config);
+
+	emp::Ptr<sgp_host_t> host = emp::NewPtr<sgp_host_t>(&random, &world, &config);
+	emp::Ptr<sgp_sym_t> resident_symbiont = emp::NewPtr<sgp_sym_t>(&random, &world, &config);
+	emp::Ptr<sgp_sym_t> incoming_symbiont = emp::NewPtr<sgp_sym_t>(&random, &world, &config);
+	
+	host->GetHardware().GetCPUState().Reset(9);
+	resident_symbiont->GetHardware().GetCPUState().Reset(9);
+	incoming_symbiont->GetHardware().GetCPUState().Reset(9);
+	size_t host_task = 6;
+	host->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+
+	emp::BitSet<TAG_LENGTH> host_tag = emp::BitSet<TAG_LENGTH>(true);
+	emp::BitSet<TAG_LENGTH> similar_to_host_tag = emp::BitSet<TAG_LENGTH>("00000000000000001111111111111111");
+	emp::BitSet<TAG_LENGTH> most_similar_to_host_tag = emp::BitSet<TAG_LENGTH>("00000000000011111111111111111111");
+	emp::BitSet<TAG_LENGTH> mismatching_to_host_tag = emp::BitSet<TAG_LENGTH>(false);
+	host->SetTagPermissiveness(0.5);
+	host->SetTag(host_tag);
+	resident_symbiont->SetTag(similar_to_host_tag);
+	incoming_symbiont->SetTag(mismatching_to_host_tag);
+
+	WHEN("OUSTING is never permitted (\"off\")"){
+		config.OUSTING_MODE("off");
+		world.Setup();
+		host->AddSymbiont(resident_symbiont);
+
+		WHEN("A host is infected by a worse tag- and task-matching symbiont"){
+			incoming_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+
+			host->SetTag(emp::BitSet<TAG_LENGTH>(true));
+			resident_symbiont->SetTag(emp::BitSet<TAG_LENGTH>(false));
+			incoming_symbiont->SetTag(emp::BitSet<TAG_LENGTH>(true));
+
+			THEN("CheckHorizTransCompatibility returns false"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == false);
+			}
+		}
+	}
+
+	WHEN("OUSTING is always permitted (\"always\")"){
+		config.OUSTING_MODE("always");
+		world.Setup();
+		host->AddSymbiont(resident_symbiont);
+
+		WHEN("A host is infected by a better tag- and task-matching symbiont"){
+			resident_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == true);
+			}
+		}
+	}
+
+	WHEN("OUSTING is always permitted if the incoming symbiont is task-matching (\"task-match\")"){
+		config.OUSTING_MODE("task-match");
+		world.Setup();
+		host->AddSymbiont(resident_symbiont);
+
+		WHEN("A host is infected by a better task-matching symbiont and the incoming symbiont does not task-match"){
+			resident_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+
+			THEN("CheckHorizTransCompatibility returns false"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == false);
+			}
+		}
+		
+		WHEN("A host is infected by a better task-matching symbiont and the incoming symbiont does task-match"){
+			resident_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+			resident_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task-1);
+			host->GetHardware().GetCPUState().MarkTaskPerformed(host_task-1);
+			incoming_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+
+			host->AddSymbiont(resident_symbiont);
+
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == true);
+			}
+		}
+	}
+
+	WHEN("HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE allows better or equal task-matching incoming horizontal transmissions (\"task-profile-stronger-or-equal-match\")") {		
+		config.OUSTING_MODE("task-profile-stronger-or-equal-match");
+		world.Setup();
+		host->AddSymbiont(resident_symbiont);
+
+		WHEN("A host is infected with a better task-matching symbiont"){
+			host->GetHardware().GetCPUState().MarkTaskPerformed(host_task - 1);
+			resident_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+			resident_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task - 1);
+			incoming_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+
+			THEN("CheckHorizTransCompatibility returns false"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == false);
+			}
+		}
+
+		WHEN("A host is infected with an equally-good task-matching symbiont"){
+			resident_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+			incoming_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == true);
+			}
+		}
+
+		WHEN("A host is infected with a worse task-matching symbiont"){
+			resident_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task - 1);
+			incoming_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == true);
+			}
+		}
+	}
+
+	WHEN("HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE allows strictly better task-matching incoming horizontal transmissions (\"task-profile-strictly-stronger-match\")") {		
+		config.OUSTING_MODE("task-profile-strictly-stronger-match");
+		world.Setup();
+		host->AddSymbiont(resident_symbiont);
+
+		WHEN("A host is infected with an equally-good task-matching symbiont"){
+			resident_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+			incoming_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+
+			THEN("CheckHorizTransCompatibility returns false"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == false);
+			}
+		}
+
+		WHEN("A host is infected with a worse task-matching symbiont"){
+			resident_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task - 1);
+			incoming_symbiont->GetHardware().GetCPUState().MarkTaskPerformed(host_task);
+
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == true);
+			}
+		}
+	}
+
+	WHEN("OUSTING is always permitted if the incoming symbiont is tag-matching (\"tag-match\")"){
+		config.OUSTING_MODE("tag-match");
+		world.Setup();
+		host->AddSymbiont(resident_symbiont);
+
+		resident_symbiont->SetTag(most_similar_to_host_tag);
+		
+		WHEN("A host is infected by a better tag-matching symbiont and the incoming symbiont does not tag-match"){
+			incoming_symbiont->SetTag(mismatching_to_host_tag);
+
+			THEN("CheckHorizTransCompatibility returns false"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == false);
+			}
+		}
+
+		WHEN("A host is infected by a tag-matching symbiont and the incoming symbiont does tag-match"){
+			incoming_symbiont->SetTag(similar_to_host_tag);
+
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == true);
+			}
+		}
+	}
+
+	WHEN("OUSTING allows better or equal tag-matching incoming horizontal transmissions (\"tag-stronger-or-equal-match\")"){
+		config.OUSTING_MODE("tag-stronger-or-equal-match");
+		world.Setup();
+		host->AddSymbiont(resident_symbiont);
+		
+		WHEN("A host is infected by a worse tag-matching symbiont"){
+			resident_symbiont->SetTag(similar_to_host_tag);
+			incoming_symbiont->SetTag(most_similar_to_host_tag);
+
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == true);
+			}
+		}
+
+		WHEN("A host is infected by an equally-good tag-matching symbiont"){
+			resident_symbiont->SetTag(similar_to_host_tag);
+			incoming_symbiont->SetTag(similar_to_host_tag);
+
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == true);
+			}
+		}
+
+		WHEN("A host is infected by better tag-matching symbiont"){
+			resident_symbiont->SetTag(most_similar_to_host_tag);
+			incoming_symbiont->SetTag(similar_to_host_tag);
+
+			THEN("CheckHorizTransCompatibility returns false"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == false);
+			}
+		}
+	}
+
+	WHEN("OUSTING allows better or equal tag-matching incoming horizontal transmissions (\"tag-strictly-stronger-match\")"){
+		config.OUSTING_MODE("tag-strictly-stronger-match");
+		world.Setup();
+		host->AddSymbiont(resident_symbiont);
+		
+		WHEN("A host is infected by a worse tag-matching symbiont"){
+			resident_symbiont->SetTag(similar_to_host_tag);
+			incoming_symbiont->SetTag(most_similar_to_host_tag);
+
+			THEN("CheckHorizTransCompatibility returns true"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == true);
+			}
+		}
+
+		WHEN("A host is infected by an equally-good tag-matching symbiont"){
+			resident_symbiont->SetTag(similar_to_host_tag);
+			incoming_symbiont->SetTag(similar_to_host_tag);
+
+			THEN("CheckHorizTransCompatibility returns false"){
+				REQUIRE(world.CheckHorizTransCompatibility(*host, *incoming_symbiont) == false);
+			}
+		}
+	}
+
+	host.Delete();
+	incoming_symbiont.Delete();
+}

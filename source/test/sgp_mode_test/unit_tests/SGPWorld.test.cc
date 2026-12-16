@@ -350,7 +350,7 @@ TEST_CASE("FindHostForHorizontalTrans when task matching is required for horizon
     config.SEED(11);
     config.FIND_NEIGHBOR_HOST_ATTEMPTS(5); // increase attempts to avoid issues if randomly picks current host first
     config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
-    config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("task-profile-compatible");
+    config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("task-match");
     config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
 
     emp::Random random(config.SEED());
@@ -439,7 +439,7 @@ TEST_CASE("FindHostForHorizontalTrans when task matching is required for horizon
     config.SEED(11);
     config.FIND_NEIGHBOR_HOST_ATTEMPTS(5); // increase attempts to avoid issues if randomly picks current host first
     config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
-    config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("task-profile-compatible");
+    config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("task-match");
     config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
 
     emp::Random random(config.SEED());
@@ -517,7 +517,8 @@ TEST_CASE("SGP Horizontal SymDoBirth", "[sgp][sgp-unit]") {
     config.OUSTING(1);
     config.FIND_NEIGHBOR_HOST_ATTEMPTS(1);
     config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
-    config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("task-profile-strictly-stronger-match");
+    config.OUSTING_MODE("task-profile-strictly-stronger-match");
+    config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("always");
 
     world_t world(random, &config);
     world.Setup();

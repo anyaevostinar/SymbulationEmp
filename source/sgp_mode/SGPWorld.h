@@ -312,6 +312,13 @@ protected:
   // - Used to check eligibility for vertical / horizontal transmission, etc.
   fun_horizontal_transmission_compatibility_check_t fun_horizontal_transmission_compatibility_check;
 
+  // Are host and endosymbiont compatible for horizontal transmission if the host has space?
+  fun_horizontal_transmission_compatibility_check_t fun_base_horizontal_transmission_compatibility_check;
+
+  // Are host and endosymbiont compatible for horizontal transmission if the host is full
+  // (i.e. can the symbiont oust existing symbionts)?
+  fun_horizontal_transmission_compatibility_check_t fun_ousting_horizontal_transmission_compatibility_check;
+
   // Function to check interaction compatibility between host and symbiont
   fun_interaction_compatibility_t fun_interaction_compatibility_check;
   
@@ -806,8 +813,6 @@ public:
     return fun_interaction_compatibility_check(host, sym);
   }
 
-
-
   bool CheckVertTransCompatibility(
     sgp_sym_t& sym,
     emp::Ptr<Organism> host_offspring,
@@ -816,6 +821,13 @@ public:
     emp_assert(host.DynamicCast<sgp_host_t>(), "SGPSymbiont must have an SGPHost host");
     emp_assert(host_offspring.DynamicCast<sgp_host_t>(), "SGPHost host must have SGPHost offspring");
     return fun_vert_trans_compatible(sym, static_cast<sgp_host_t&>(*host_offspring), static_cast<sgp_host_t&>(*host));
+  }
+
+  bool CheckHorizTransCompatibility(
+    sgp_host_t& host,
+    sgp_sym_t& sym
+  ) {
+    return fun_horizontal_transmission_compatibility_check(host, sym);
   }
 
   void TriggerBeforeSymVertTransmissionSig(
