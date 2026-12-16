@@ -242,42 +242,6 @@ void SGPWorld::SetupSymReproduction() {
     }
   );
 
-  // Configure vertical transmission
-  if (sgp_config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE() == "always") {
-    // Allow attempt in all cases.
-    fun_vert_trans_compatible = [this](
-      sgp_sym_t& sym,
-      sgp_host_t& host_offspring,
-      sgp_host_t& host_parent
-    ) -> bool {
-      return true;
-    };
-  } else if (sgp_config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE() == "task-match") {
-    // allow attempt if tasks are matching (defined by TASK_PROFILE_COMPATIBILITY_MODE)
-    fun_vert_trans_compatible = [this](
-      sgp_sym_t& sym,
-      sgp_host_t& host_offspring,
-      sgp_host_t& host_parent
-    ) -> bool {
-      auto& host_profile = fun_get_host_task_profile(host_parent);
-      auto& sym_profile = fun_get_sym_task_profile(sym);
-      return fun_task_profile_compatibility_check(host_profile, sym_profile);
-    };
-  } else if (sgp_config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE() == "tag-match") {
-    // allow attempt if tags are matching (defined by TAG_COMPATIBILITY_MODE)
-    fun_vert_trans_compatible = [this](
-      sgp_sym_t& sym,
-      sgp_host_t& host_offspring,
-      sgp_host_t& host_parent
-    ) -> bool {
-      return fun_tag_compatibility_check(host_parent, sym);
-    };
-  } else{
-    std::cout << "Unrecognized VERTICAL_TRANSMISSION_COMPATIBILITY_MODE: " << sgp_config.TAG_COMPATIBILITY_MODE() << std::endl;
-    std::cout << "Exiting." << std::endl;
-    exit(-1);
-  }
-  
   // TODO - anything else to setup here?
 }
 

@@ -15,6 +15,7 @@ namespace sgpmode {
     SetupTagCompatibilityMode();
     SetupInteractionCompatibilityMode();
     SetupHorizontalTransmissionCompatibilityMode();
+    SetupVerticalTransmissionCompatibilityMode();
 
     SetupFindHostForHorizontalTransmission();
 

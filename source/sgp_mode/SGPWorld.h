@@ -589,6 +589,7 @@ protected:
   void SetupTaskProfileCompatibilityMode();
   void SetupTagCompatibilityMode();
   void SetupInteractionCompatibilityMode();
+  void SetupVerticalTransmissionCompatibilityMode();
   void SetupHorizontalTransmissionCompatibilityMode();
   void SetupFindHostForHorizontalTransmission();
   void SetupHostSymInteractions();
