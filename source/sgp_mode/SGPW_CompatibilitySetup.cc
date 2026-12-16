@@ -209,9 +209,12 @@ void SGPWorld::SetupVerticalTransmissionCompatibilityMode() {
   }
 }
 
+/***
+ * Set up VERTICAL_TRANSMISSION_COMPATIBILITY_MODE. 
+ * Determines whether a symbiont can horizontally transmit
+ */
 void SGPWorld::SetupHorizontalTransmissionCompatibilityMode() {
-  // Setup function that determines horizontal transmission compatibility based on task profiles
-
+  
   // Setup base HT compatibility (governs whether symbionts can infect a non-full host)
   if (sgp_config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE() == "always") {
     fun_base_horizontal_transmission_compatibility_check = [](

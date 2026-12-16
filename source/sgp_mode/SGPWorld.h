@@ -1132,65 +1132,6 @@ public:
   void CreateDataFiles() override;
 
   void SnapshotConfig(const std::string& filename="run_config.csv");
-
-  bool NoBetterMatchingSymbionts(sgp_host_t& host, const emp::BitVector& profile) {
-    if (host.HasSym()) {
-      const emp::BitVector& host_task_profile = fun_get_host_task_profile(host);
-      const size_t match_strength = utils::MatchingOnesCount(
-        profile,
-        host_task_profile
-      );
-      // NOTE - might as well remove const from arguments because we'd be allowed to modify
-      //        endosymbionts through the pointer...
-      bool strongest_match = true;
-      for (emp::Ptr<Organism> org_ptr : host.GetSymbionts()) {
-        emp::Ptr<sgp_sym_t> endosym_ptr = static_cast<sgp_sym_t*>(org_ptr.Raw());
-        const emp::BitVector& endosym_profile = fun_get_sym_task_profile(*endosym_ptr);
-        const size_t endosym_match_strength = utils::MatchingOnesCount(
-          endosym_profile,
-          host_task_profile
-        );
-        // NOTE: >= vs >
-        if (endosym_match_strength > match_strength) {
-          strongest_match = false;
-          break;
-        }
-      }
-      return strongest_match;
-    } else {
-      return true;
-    }
-  }
-
-  bool NoBetterOrEquallyMatchingSymbionts(sgp_host_t& host, const emp::BitVector& profile) {
-    if (host.HasSym()) {
-      const emp::BitVector& host_task_profile = fun_get_host_task_profile(host);
-      const size_t match_strength = utils::MatchingOnesCount(
-        profile,
-        host_task_profile
-      );
-      // NOTE - might as well remove const from arguments because we'd be allowed to modify
-      //        endosymbionts through the pointer...
-      bool strongest_match = true;
-      for (emp::Ptr<Organism> org_ptr : host.GetSymbionts()) {
-        emp::Ptr<sgp_sym_t> endosym_ptr = static_cast<sgp_sym_t*>(org_ptr.Raw());
-        const emp::BitVector& endosym_profile = fun_get_sym_task_profile(*endosym_ptr);
-        const size_t endosym_match_strength = utils::MatchingOnesCount(
-          endosym_profile,
-          host_task_profile
-        );
-        // NOTE: >= vs >
-        if (endosym_match_strength >= match_strength) {
-          strongest_match = false;
-          break;
-        }
-      }
-      return strongest_match;
-    } else {
-      return true;
-    }
-  }
-
 };
 
 }
