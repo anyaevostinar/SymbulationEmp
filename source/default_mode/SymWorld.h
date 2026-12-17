@@ -277,9 +277,6 @@ public:
     if (my_config->PHYLOGENY()) {
       SetupPhylogenyTracking();
     }
-    if (my_config->TAG_MATCHING()) {
-      SetupTagMatching();
-    }
   }
 
 

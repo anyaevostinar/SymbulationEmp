@@ -8,7 +8,7 @@
 #include "../../../sgp_mode/SGPWorldSetup.cc"
 #include "../../../sgp_mode/SGPWorldData.cc"
 #include "../../../sgp_mode/SGPW_InteractionMechanismSetup.cc"
-#include "../../../sgp_mode/SGPW_TaskProfileSetup.cc"
+#include "../../../sgp_mode/SGPW_CompatibilitySetup.cc"
 #include "../../../sgp_mode/ProgramBuilder.h"
 
 /**
@@ -118,7 +118,8 @@ TEST_CASE("SGPSymbiont Vertical Transmission", "[sgp][sgp-functional]"){
   test_utils::SetWellMixed(config, 100, 0);
   GIVEN("A host infected with a symbiont in the world when self-all task mode and task match required for vt"){
     config.TASK_PROFILE_MODE("self-all");
-    config.VT_TASK_MATCH(true);
+    config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+    config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE("task-match");
     world_t world(random, &config);
     world.Setup();
     auto& prog_builder = world.GetProgramBuilder();
@@ -165,7 +166,8 @@ TEST_CASE("SGPSymbiont Vertical Transmission", "[sgp][sgp-functional]"){
 
   GIVEN("A host infected with a symbiont in the world when parent-all task mode and task match required for vt"){
     config.TASK_PROFILE_MODE("parent-all");
-    config.VT_TASK_MATCH(true);
+    config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+    config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE("task-match");
     world_t world(random, &config);
     world.Setup();
     auto& prog_builder = world.GetProgramBuilder();
@@ -212,7 +214,8 @@ TEST_CASE("SGPSymbiont Vertical Transmission", "[sgp][sgp-functional]"){
 
   GIVEN("A host infected with a symbiont in the world when VT task match is off"){
     config.TASK_PROFILE_MODE("self-all");
-    config.VT_TASK_MATCH(false);
+    config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
+    config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE("always");
     world_t world(random, &config);
     world.Setup();
     auto& prog_builder = world.GetProgramBuilder();
@@ -298,7 +301,7 @@ TEST_CASE("SGPSymbiont Horizontal Transmission", "[sgp][sgp-functional]"){
   config.SYM_HORIZ_TRANS_RES(0);
   config.VERTICAL_TRANSMISSION(0);
   config.TASK_PROFILE_COMPATIBILITY_MODE("task-any-match");
-  config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("task-profile-compatible");
+  config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE("task-match");
   config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
   config.EVENTS_CFG_PATH("source/test/sgp_mode_test/no-events.json");
   config.OUSTING(true); // This way, if the offspring happens to try to infect parent's host, the tests still pass because successful horizontal transmission.

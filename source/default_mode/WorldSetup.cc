@@ -83,6 +83,11 @@ void SymWorld::Setup() {
   SetupHosts(&POP_SIZE);
   long unsigned int total_syms = POP_SIZE * start_moi;
   SetupSymbionts(&total_syms);
+
+  // set up tag matching 
+  if (my_config->TAG_MATCHING()) {
+    SetupTagMatching();
+  }
 }
 
 void SymWorld::SetupSpatialStructure() {

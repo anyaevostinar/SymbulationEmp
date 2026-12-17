@@ -8,7 +8,7 @@
 #include "../../../sgp_mode/SGPWorldSetup.cc"
 #include "../../../sgp_mode/SGPWorldData.cc"
 #include "../../../sgp_mode/SGPW_InteractionMechanismSetup.cc"
-#include "../../../sgp_mode/SGPW_TaskProfileSetup.cc"
+#include "../../../sgp_mode/SGPW_CompatibilitySetup.cc"
 #include "../../../sgp_mode/ProgramBuilder.h"
 
 #include "../../../catch/catch.hpp"
@@ -35,7 +35,7 @@ TEST_CASE("Only first task credit for hosts vs. symbionts","[sgp]"){
     config.MUTATION_RATE(0.0);
     config.MUTATION_SIZE(0.002);
     config.TASK_PROFILE_MODE("self-all");
-    config.VT_TASK_MATCH(1);
+    config.VERTICAL_TRANSMISSION_COMPATIBILITY_MODE("task-match");
     config.TASK_ENV_CFG_PATH("source/test/sgp_mode_test/hardware-test-env.json");
     config.EVENTS_CFG_PATH("source/test/sgp_mode_test/no-events.json");
     config.CYCLES_PER_UPDATE(52);

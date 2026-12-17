@@ -79,6 +79,11 @@ void SGPWorld::Setup() {
   // Setup task discovery tracking
   SetupTaskDiscoveryTracker();
 
+  // Setup tag matching 
+  if (sgp_config.TAG_MATCHING()) {
+      SetupTagMatching();
+  }
+
   // CureHost signal
   // TODO: move to default? Figure out how to remove duplication
   if (sgp_config.CURE()) {
@@ -236,32 +241,6 @@ void SGPWorld::SetupSymReproduction() {
       sym_parent_ptr->AfterIndependentReproduction(sym_baby_pos);
     }
   );
-
-  // Configure vertical transmission
-  // TODO - Probably will need to change VT_TASK_MATCH to a categorical variable
-  //        to accommodate different mechanisms for determining whether vt is possible.
-  if (sgp_config.VT_TASK_MATCH()) {
-    // If task matching required, check.
-    fun_vert_trans_compatible = [this](
-      sgp_sym_t& sym,
-      sgp_host_t& host_offspring,
-      sgp_host_t& host_parent
-    ) -> bool {
-      // Check if host profile and sym profile have any overlap?
-      auto& host_profile = fun_get_host_task_profile(host_parent);
-      auto& sym_profile = fun_get_sym_task_profile(sym);
-      return utils::AnyMatchingOnes(host_profile, sym_profile);
-    };
-  } else {
-    // Otherwise, allow attempt in all cases.
-    fun_vert_trans_compatible = [](
-      sgp_sym_t& sym,
-      sgp_host_t& host_offspring,
-      sgp_host_t& host_parent
-    ) -> bool {
-      return true;
-    };
-  }
 
   // TODO - anything else to setup here?
 }

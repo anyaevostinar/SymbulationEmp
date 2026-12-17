@@ -69,6 +69,12 @@ public:
     sgp_host_t&               /* host_parent_ptr (trans from) */
   )>;
 
+  // Determines whether a host and symbiont are interaction-capable.
+  using fun_interaction_compatibility_t = std::function<bool(
+    sgp_host_t&,
+    sgp_sym_t&
+  )>;
+
   // Are host and endosymbiont compatible for horizontal transmission?
   // At the moment, task match based on parent vs current
   // NOTE: arguments can't be const because necessary Host.h/Organism.h functions aren't const
@@ -81,6 +87,12 @@ public:
   using fun_task_profile_compatibility_t = std::function<bool(
     const emp::BitVector&,
     const emp::BitVector&
+  )>;
+
+  // Determines whether two tags are "compatible" with one another.
+  using fun_tag_compatibility_t = std::function<bool(
+    sgp_host_t&,
+    sgp_sym_t&
   )>;
 
   using fun_get_host_task_profile_t = std::function<const emp::BitVector&(const sgp_host_t&)>;
@@ -300,6 +312,22 @@ protected:
   // - Used to check eligibility for vertical / horizontal transmission, etc.
   fun_horizontal_transmission_compatibility_check_t fun_horizontal_transmission_compatibility_check;
 
+  // Are host and endosymbiont compatible for horizontal transmission if the host has space?
+  fun_horizontal_transmission_compatibility_check_t fun_base_horizontal_transmission_compatibility_check;
+
+  // Are host and endosymbiont compatible for horizontal transmission if the host is full
+  // (i.e. can the symbiont oust existing symbionts)?
+  fun_horizontal_transmission_compatibility_check_t fun_ousting_horizontal_transmission_compatibility_check;
+
+  // Function to check interaction compatibility between host and symbiont
+  fun_interaction_compatibility_t fun_interaction_compatibility_check;
+  
+  // Function to check determine tag compatibility between host and symbiont
+  // - Defines what tags are "close enough"
+  fun_tag_compatibility_t fun_tag_compatibility_check;
+
+  // Function to check determine task compatibility between host and symbiont
+  // - Defines what task profile are "close enough"
   fun_task_profile_compatibility_t fun_task_profile_compatibility_check;
 
   // Configurable function that accesses task profile to be used for hosts.
@@ -559,6 +587,9 @@ protected:
   void OverrideSymRewardsNutrient();
   void SetupTaskProfileMode();
   void SetupTaskProfileCompatibilityMode();
+  void SetupTagCompatibilityMode();
+  void SetupInteractionCompatibilityMode();
+  void SetupVerticalTransmissionCompatibilityMode();
   void SetupHorizontalTransmissionCompatibilityMode();
   void SetupFindHostForHorizontalTransmission();
   void SetupHostSymInteractions();
@@ -769,7 +800,19 @@ public:
     return fun_task_profile_compatibility_check(host_task_profile, sym_task_profile);
   }
 
+  bool TagCompatibilityCheck(
+    sgp_host_t& host,
+    sgp_sym_t& sym
+  ) {
+    return fun_tag_compatibility_check(host, sym);
+  }
 
+  bool InteractionCompatibilityCheck(
+    sgp_host_t& host,
+    sgp_sym_t& sym
+  ) {
+    return fun_interaction_compatibility_check(host, sym);
+  }
 
   bool CheckVertTransCompatibility(
     sgp_sym_t& sym,
@@ -779,6 +822,13 @@ public:
     emp_assert(host.DynamicCast<sgp_host_t>(), "SGPSymbiont must have an SGPHost host");
     emp_assert(host_offspring.DynamicCast<sgp_host_t>(), "SGPHost host must have SGPHost offspring");
     return fun_vert_trans_compatible(sym, static_cast<sgp_host_t&>(*host_offspring), static_cast<sgp_host_t&>(*host));
+  }
+
+  bool CheckHorizTransCompatibility(
+    sgp_host_t& host,
+    sgp_sym_t& sym
+  ) {
+    return fun_horizontal_transmission_compatibility_check(host, sym);
   }
 
   void TriggerBeforeSymVertTransmissionSig(
@@ -1082,65 +1132,6 @@ public:
   void CreateDataFiles() override;
 
   void SnapshotConfig(const std::string& filename="run_config.csv");
-
-  bool NoBetterMatchingSymbionts(sgp_host_t& host, const emp::BitVector& profile) {
-    if (host.HasSym()) {
-      const emp::BitVector& host_task_profile = fun_get_host_task_profile(host);
-      const size_t match_strength = utils::MatchingOnesCount(
-        profile,
-        host_task_profile
-      );
-      // NOTE - might as well remove const from arguments because we'd be allowed to modify
-      //        endosymbionts through the pointer...
-      bool strongest_match = true;
-      for (emp::Ptr<Organism> org_ptr : host.GetSymbionts()) {
-        emp::Ptr<sgp_sym_t> endosym_ptr = static_cast<sgp_sym_t*>(org_ptr.Raw());
-        const emp::BitVector& endosym_profile = fun_get_sym_task_profile(*endosym_ptr);
-        const size_t endosym_match_strength = utils::MatchingOnesCount(
-          endosym_profile,
-          host_task_profile
-        );
-        // NOTE: >= vs >
-        if (endosym_match_strength > match_strength) {
-          strongest_match = false;
-          break;
-        }
-      }
-      return strongest_match;
-    } else {
-      return true;
-    }
-  }
-
-  bool NoBetterOrEquallyMatchingSymbionts(sgp_host_t& host, const emp::BitVector& profile) {
-    if (host.HasSym()) {
-      const emp::BitVector& host_task_profile = fun_get_host_task_profile(host);
-      const size_t match_strength = utils::MatchingOnesCount(
-        profile,
-        host_task_profile
-      );
-      // NOTE - might as well remove const from arguments because we'd be allowed to modify
-      //        endosymbionts through the pointer...
-      bool strongest_match = true;
-      for (emp::Ptr<Organism> org_ptr : host.GetSymbionts()) {
-        emp::Ptr<sgp_sym_t> endosym_ptr = static_cast<sgp_sym_t*>(org_ptr.Raw());
-        const emp::BitVector& endosym_profile = fun_get_sym_task_profile(*endosym_ptr);
-        const size_t endosym_match_strength = utils::MatchingOnesCount(
-          endosym_profile,
-          host_task_profile
-        );
-        // NOTE: >= vs >
-        if (endosym_match_strength >= match_strength) {
-          strongest_match = false;
-          break;
-        }
-      }
-      return strongest_match;
-    } else {
-      return true;
-    }
-  }
-
 };
 
 }
