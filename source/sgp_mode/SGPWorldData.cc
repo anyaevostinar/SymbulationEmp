@@ -52,6 +52,11 @@ void SGPWorld::CreateDataFiles() {
     SetupSpatialDataFile(spatial_output_path.string());
   }
 
+  if (sgp_config.TAG_MATCHING() == true){
+    std::filesystem::path tag_output_path = output_dir / ("TagDist" + my_config->FILE_NAME() + ".csv");
+    SetupTagDistFile(tag_output_path).SetTimingRepeat(sgp_config.DATA_INT());
+  }
+
   // Setup task discovery file
   std::filesystem::path task_discovery_output_path = output_dir / ("TaskDiscovery" + my_config->FILE_NAME() + ".csv");
   SetupTaskDiscoveryDataFile(task_discovery_output_path.string());
