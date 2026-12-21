@@ -606,7 +606,7 @@ TEST_CASE("AddSymbiont", "[default]") {
       REQUIRE(ousting_host->GetSymbionts()[0] == new_symbiont);
       REQUIRE(ousting_host->GetSymbionts().size() == 1);
       REQUIRE(world.GetGraveyard().size() == 1);
-      REQUIRE(world.GetGraveyard()[0] == old_symbiont);
+      REQUIRE(world.GetGraveyard().contains(old_symbiont));
       world.Update();
       REQUIRE(world.GetGraveyard().size() == 0);
     }
