@@ -20,6 +20,11 @@
 
 namespace sgpmode {
 
+/**
+ * Represents the specifier of the virtual CPU
+ * 
+ * @tparam Library: List of included instructions, Peripheral: CPU State of the world, WORLD_T: The type representing the world the simulation is in.
+ */
 template<
   typename Library,
   typename Peripheral,

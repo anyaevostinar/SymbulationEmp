@@ -254,6 +254,9 @@ namespace sgpmode {
     // NOTE - this can be simplified assuming no other desired differences in logic
     //        for parasite vs. mutualist (repeated code; only death chance is different)
     if (GetStressSymType() == stress_sym_mode_t::MUTUALIST) {
+      // Stress mutualist - if mutualist task matches with the host,
+      // mutualist decreases the death chance of the host during stress events.
+      // functor calculates the death chance of the host.
       before_host_cpu_exec_sig.AddAction(
         [this](sgp_host_t& host) {
           if (!stress_extinction_update) return;
@@ -281,6 +284,10 @@ namespace sgpmode {
         }
       );
     } else if (GetStressSymType() == stress_sym_mode_t::PARASITE) {
+      // Stress parasite - if parasite task matches with the host,
+      // parasite increases the death chance of the host during stress events.
+      // functor calculates the death chance of the host and how many parasite escapees will occur
+
       if (sgp_config.PARASITE_ESCAPEE_TIMING() == "on-match") {
         // Parasites that match with their host get to produce escapees regardless
         // of whether host dies

@@ -176,6 +176,13 @@ public:
    */
   void LineageLength(size_t _in) { reproductions = _in; }
 
+  /**
+   * Input: The number of points to be removed from the host
+   *
+   * Output: None
+   *
+   * Purpose: To decrement the number of points a host has, clamped to 0
+   */
   void DecPoints(double amt) {
     points -= amt;
 
@@ -184,6 +191,14 @@ public:
     }
   }
 
+  /**
+   * Input: The number of points to give the host
+   *
+   * Output: None
+   *
+   * Purpose: To give host points, generally on the completion of tasks or from symbionts.
+   * Also used with negative inputs as an alternative to DecPoints.
+   */
   void AddPoints(double amt) {
     points += amt;
 
@@ -192,10 +207,24 @@ public:
     }
   }
 
+  /**
+   * Input: None.
+   *
+   * Output: Number of matching Symbionts
+   *
+   * Purpose: To get the number of symbionts the host matches with
+   */
   size_t GetCountofMatchingSymsToInteractWith(){
     return matching_syms_to_interact_with;
   }
 
+  /**
+   * Input: New number of matching symbionts.
+   *
+   * Output: None
+   *
+   * Purpose: To set the number of symbionts the host currently matches with
+   */
   void SetCountofMatchingSymsToInteractWith(size_t new_matching_count){
     matching_syms_to_interact_with = new_matching_count;
   }
@@ -220,6 +249,13 @@ public:
   hw_t& GetHardware() { return hardware; }
   const hw_t& GetHardware() const { return hardware; }
 
+  /**
+   * Input: None
+   *
+   * Output: The Program associated with this host.
+   *
+   * Purpose: Allows accessing the host's program from its CPU.
+   */
   const program_t& GetProgram() const { return hardware.GetProgram(); }
   program_t& GetProgram() { return hardware.GetProgram(); }
 
@@ -593,7 +629,9 @@ public:
 
   /*
    *Input: None
+   *
    *Output: None
+   *
    *Purpose: To update the host's counter for the number of their symbionts that they task match with
    */
   void UpdateSymMatchCount(){

@@ -195,6 +195,13 @@ public:
 
   }
 
+  /**
+   * Input: The number of points to be removed from the symbiont
+   *
+   * Output: None
+   *
+   * Purpose: To decrement the number of points a symbiont has, clamped to 0
+   */
   void DecPoints(double amt) {
     points -= amt;
 
@@ -203,6 +210,14 @@ public:
     }
   }
 
+   /**
+   * Input: The number of points to give the symbiont
+   *
+   * Output: None
+   *
+   * Purpose: To give symbiont points, generally on the completion of tasks or stealing.
+   * Also used with negative inputs as an alternative to DecPoints.
+   */
   void AddPoints(double amt) {
     points += amt;
 

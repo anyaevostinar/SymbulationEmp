@@ -48,9 +48,14 @@ void SGPWorld::SetupTaskProfileMode() {
   }
 }
 
+/*
+ * Input: None
+ *
+ * Output: None
+ *
+ * Purpose: Setup function that determines task profile compatibility, Task profile is determined by TASK_PROFILE_MODE
+ */
 void SGPWorld::SetupTaskProfileCompatibilityMode() {
-  // Setup function that determines task profile compatibility
-  // Task profile is determined by TASK_PROFILE_MODE
   if (sgp_config.TASK_PROFILE_COMPATIBILITY_MODE() == "always") {
     // Task profiles are always compatible no matter their makeup.
     fun_task_profile_compatibility_check = [this](
@@ -82,8 +87,14 @@ void SGPWorld::SetupTaskProfileCompatibilityMode() {
 
 }
 
+/*
+ * Input: None
+ *
+ * Output: None
+ *
+ * Purpose: Setup function that determines horizontal transmission compatibility based on task profiles
+ */
 void SGPWorld::SetupHorizontalTransmissionCompatibilityMode() {
-  // Setup function that determines horizontal transmission compatibility based on task profiles
   if (sgp_config.HORIZONTAL_TRANSMISSION_COMPATIBILITY_MODE() == "always") {
     fun_horizontal_transmission_compatibility_check = [](
       sgp_host_t& host,
@@ -121,8 +132,14 @@ void SGPWorld::SetupHorizontalTransmissionCompatibilityMode() {
   }
 }
 
+/*
+ * Input: None
+ *
+ * Output: None
+ *
+ * Purpose: Setup function that gets host neighbor (used for symbiont)
+ */
 void SGPWorld::SetupFindHostForHorizontalTransmission() {
-  // Setup function that gets host neighbor (used for symbiont)
   // TODO - add different configuration options for this?
   fun_find_host_for_horizontal_trans = [this](
     emp::Ptr<sgp_sym_t> sym_parent_ptr,

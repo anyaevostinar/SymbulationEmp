@@ -19,6 +19,8 @@ namespace sgpmode {
  *                in the events file
  *  - event_handler_fun: Function that handles processing an event of this type
  *  - event_json_loader_fun: Function that handles loading an event of this type
+ * 
+ * @t_param WORLD_T: The type representing the world the simulation is in.
  */
 template<typename WORLD_T>
 class EventTypeDefinition {
