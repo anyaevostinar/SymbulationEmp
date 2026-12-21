@@ -413,6 +413,14 @@ public:
 
 };
 
+
+/*
+* Input: filepath to the new event file
+*
+* Output: None.
+*
+* Purpose: Creates a new blank event file that is empty
+*/
 void GenerateEmptyEventsJSON(const std::string& event_filepath) {
   nlohmann::json empty_events;
   empty_events["events"] = nlohmann::json::array();

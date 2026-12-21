@@ -160,18 +160,38 @@ public:
   }
 
   // TODO - is there a reason we might want to support different start tags?
+  /**
+   * Input: number of tasks
+   *
+   * Output: None
+   *
+   * Purpose: Resets the CPU to its initial state, with the new task count.
+   */
   void Reset(size_t task_count) {
     // cpu.Reset(); TODO - can get rid of because InitializeState resets cpu
     state.Reset(task_count);
     InitializeState();
   }
 
+  /**
+   * Input: pointer to a new program
+   *
+   * Output: None
+   *
+   * Purpose: Assigns the hardware a new program and resets the cpu state
+   */
   void SetProgram(const program_t& new_program) {
     program = new_program;
     Reset();
   }
 
-  // Start a CPU core if none have been started
+  /**
+   * Input: the starting tag of the program, whether to launch the tag irregardless of its status
+   *
+   * Output: None
+   *
+   * Purpose: Start a CPU core if none have been started
+   */
   void LaunchCPU(const tag_t& start_tag, bool force_launch=false) {
     // If CPU has no active cores or force is true, launch a core.
     if (force_launch || !cpu.HasActiveCore()) {
@@ -212,23 +232,59 @@ public:
   const program_t& GetProgram() const { return program; }
   program_t& GetProgram() { return program; }
 
+  /**
+   * Input: None
+   *
+   * Output: Returns the CPU state
+   *
+   * Purpose: To Get the CPU state of the organism from its CPU
+   */
   const cpu_state_t& GetCPUState() const { return state; }
   cpu_state_t& GetCPUState() { return state; }
 
+   /**
+   * Input: None
+   *
+   * Output: Returns the CPU
+   *
+   * Purpose: To Get the CPU of the organism
+   */
   cpu_t& GetCPU() { return cpu; }
   const cpu_t& GetCPU() const { return cpu; }
 
+
+  /**
+   * Input: id of register
+   *
+   * Output: Returns the value of the register at reg_id
+   *
+   * Purpose: To Get the value of the specifed register
+   */
   uint32_t GetRegister(size_t reg_id) {
     emp_assert(cpu.HasActiveCore());
     auto& registers = cpu.GetActiveCore().registers;
     return (*reinterpret_cast<uint32_t*>(&registers[reg_id]));
   }
 
+  /**
+   * Input: id of register, new value of the register
+   *
+   * Output: None
+   *
+   * Purpose: To Set the value of the specifed register to the specified value
+   */
   void SetRegister(size_t reg_id, uint32_t value) {
     // uint32_t *a = (uint32_t *)&core.registers[reg_id];
     Reg(reg_id) = value;
   }
 
+  /**
+   * Input: vector of values
+   *
+   * Output: None
+   *
+   * Purpose: To Set the value of each register to their corresponding value in the vector
+   */
   void SetRegisters(const emp::vector<uint32_t>& values) {
     emp_assert(values.size() <=  spec_t::num_registers);
     for (size_t i = 0; i < values.size(); ++i) {
@@ -236,6 +292,13 @@ public:
     }
   }
 
+  /**
+   * Input: id of register
+   *
+   * Output: pointer to the specified register
+   *
+   * Purpose: To get a reference to a register in order to both access and change its value
+   */
   uint32_t& Reg(size_t reg_id) {
     emp_assert(cpu.HasActiveCore());
     auto& registers = cpu.GetActiveCore().registers;
