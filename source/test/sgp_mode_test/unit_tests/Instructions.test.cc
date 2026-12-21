@@ -481,6 +481,43 @@ TEST_CASE("Test non-interactive instructions", "[sgp]") {
     hw.RunCPUStep(1); // Increment 1
     REQUIRE(CheckRegisterContents(hw, {2, 1, 9}));
   }
+
+  SECTION("Unmatched jump falls through to the next instruction") {
+    program_t program;
+    const tag_t nomatch_tag(~prog_builder.GetStartTag());
+
+    prog_builder.AddStartAnchor(program);
+    prog_builder.AddInst(program, "JumpIfEq", 1, 1, 0, nomatch_tag);
+    prog_builder.AddInst(program, "Increment", 0);
+
+    hw.Reset();
+    hw.SetProgram(program);
+
+    REQUIRE(hw.GetCPU().GetActiveCore().GetProgramCounter() == 0);
+    hw.RunCPUStep(1);
+    REQUIRE(hw.GetCPU().GetActiveCore().GetProgramCounter() == 1);
+    hw.RunCPUStep(1);
+    REQUIRE(hw.GetCPU().GetActiveCore().GetProgramCounter() == 2);
+    hw.RunCPUStep(1);
+    REQUIRE(hw.GetCPU().GetActiveCore().GetProgramCounter() == 0);
+  }
+
+  SECTION("Unmatched jump at end wraps to the start") {
+    program_t program;
+    const tag_t nomatch_tag(~prog_builder.GetStartTag());
+
+    prog_builder.AddStartAnchor(program);
+    prog_builder.AddInst(program, "JumpIfEq", 1, 1, 0, nomatch_tag);
+
+    hw.Reset();
+    hw.SetProgram(program);
+
+    REQUIRE(hw.GetCPU().GetActiveCore().GetProgramCounter() == 0);
+    hw.RunCPUStep(1);
+    REQUIRE(hw.GetCPU().GetActiveCore().GetProgramCounter() == 1);
+    hw.RunCPUStep(1);
+    REQUIRE(hw.GetCPU().GetActiveCore().GetProgramCounter() == 0);
+  }
 }
 
 
