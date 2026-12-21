@@ -188,6 +188,7 @@ TEST_CASE( "Symbiont Phylogeny", "[default]" ) {
       world.InjectSymbiont(symbiont);
       REQUIRE(sym_sys->GetNumActive() == 1);
       world.DoSymDeath(0);
+      world.CleanupGraveyard();
       REQUIRE(sym_sys->GetNumActive() == 0);
     }
 

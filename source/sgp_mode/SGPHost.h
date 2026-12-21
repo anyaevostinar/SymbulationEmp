@@ -363,7 +363,7 @@ public:
         emp_assert(sym_count > 0);
         // TODO - Check that it is okay to re-order symbionts to avoid erase calls
         // Symbiont is dead, need to delete it.
-        cur_symbiont.Delete();
+        my_world->SendToGraveyard(cur_symbiont);
         // Swap this symbiont with last in list, decrementing sym_count
         std::swap(syms[sym_i], syms[--sym_count]);
         // We will need to process what we just swapped into place, so
