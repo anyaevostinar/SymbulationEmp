@@ -306,7 +306,7 @@ void SGPWorld::SetupHosts(long unsigned int* POP_SIZE) {
         std::cout << "Exiting.." << std::endl;
       }
       else{
-        std::cout << "Default Host program file does not exist: " << sgp_config.SYM_PROGRAM_PATH() << std::endl;
+        std::cout << "Default Host program file does not exist: " << sgp_config.HOST_PROGRAM_PATH() << std::endl;
         std::cout << "Directory of Default Host program does not exist..." << std::endl;
         std::cout << "Please add directory and program or change path for Host program"  << std::endl;
         std::cout << "Exiting.."  << std::endl;
